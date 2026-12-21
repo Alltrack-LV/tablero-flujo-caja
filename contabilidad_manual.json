@@ -1,0 +1,17 @@
+{
+  "_nota": "Carga manual para las columnas de 'Contabilidad' que no salen de Odoo (o todavía no tienen fuente automática definida). Clave 'YYYY-MM' -> monto. Un mes sin entrada se muestra 'sin dato', no 0. 'detalle' es opcional, solo para categorías que se arman sumando varias fuentes (hoy, bancos BBVA/Banco Pampa/ICBC + MercadoPago para Impuestos al Débito y Crédito) -- se usa para el tooltip del tablero, no participa del cálculo (el total sigue siendo el valor de arriba).",
+  "Gastos": {},
+  "Otros Gastos": {},
+  "Impuestos al Debito y Credito": {
+    "2026-09": 977259.39,
+    "2026-10": 1205752.43,
+    "2026-11": 1135195.89
+  },
+  "detalle": {
+    "Impuestos al Debito y Credito": {
+      "2026-09": { "BBVA": 440516.85, "Banco Pampa": 439530.04, "ICBC": 83610.24, "MercadoPago": 13602.26 },
+      "2026-10": { "BBVA": 622800.43, "Banco Pampa": 433448.53, "ICBC": 132779.44, "MercadoPago": 16724.03 },
+      "2026-11": { "BBVA": 663438.32, "Banco Pampa": 392119.45, "ICBC": 67285.24, "MercadoPago": 12352.88 }
+    }
+  }
+}

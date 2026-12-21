@@ -1,0 +1,5 @@
+{
+  "_nota": "Saldo de caja/banco al inicio del ciclo fiscal vigente (01/09), para calcular el flujo acumulado mes a mes (saldo + ingreso - salida, mes a mes). Editar el valor a mano.",
+  "fecha": "2026-09-01",
+  "saldo_inicial": 226574862
+}

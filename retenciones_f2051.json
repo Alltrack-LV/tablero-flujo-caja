@@ -1,0 +1,5 @@
+{
+  "_nota": "Solo informativo -- 'Total de retenciones, percepciones y pagos a cuenta neto de restituciones' del F.2051 (DJ IVA Simple) de cada periodo. Carpeta Drive de ARCA: https://drive.google.com/drive/u/0/folders/10iaNDDdia2wyE7p0tnQ1eN-4_hUQ2ebI. Ya esta descontado dentro de VEP IVA (que usa la linea siguiente del F.2051, 'Saldo de impuesto a favor de ARCA') -- no sumar a Total Egresos, ver docstring de contabilidad.py.",
+  "2026-09": 4006801.66,
+  "2026-10": 2236568.21
+}

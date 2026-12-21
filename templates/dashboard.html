@@ -1,0 +1,2291 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Flujo de Caja AllTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f3f5f2;
+    --surface: #ffffff;
+    --surface-2: #eceeea;
+    --ink: #10141a;
+    --ink-soft: #4d545c;
+    --ink-muted: #868d93;
+    --border: rgba(16,20,26,0.11);
+    --border-strong: rgba(16,20,26,0.22);
+    --accent: #1c2541;
+    --accent-ink: #ffffff;
+    --accent-soft: #e7e9f1;
+
+    --cat-1: #2a78d6; /* Costo Directo */
+    --cat-2: #eb6834; /* Costos Operativos */
+    --cat-3: #1baf7a; /* Sueldos */
+    --cat-4: #eda100; /* Proyectos */
+    --cat-5: #e87ba4; /* Bienes de Uso */
+    --cat-6: #008300; /* Impuestos */
+    --cat-7: #4a3aa7; /* Costos Financieros */
+    --cat-8: #e34948; /* Costos Extraordinarios */
+
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --warning-surface: #fdf3dc;
+    --warning-border: #ecc257;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0f10;
+      --surface: #16191c;
+      --surface-2: #1e2225;
+      --ink: #f4f5f3;
+      --ink-soft: #c2c7cb;
+      --ink-muted: #898781;
+      --border: rgba(255,255,255,0.11);
+      --border-strong: rgba(255,255,255,0.24);
+      --accent: #8fa3d9;
+      --accent-ink: #11182c;
+      --accent-soft: #22273b;
+
+      --cat-1: #3987e5;
+      --cat-2: #d95926;
+      --cat-3: #199e70;
+      --cat-4: #c98500;
+      --cat-5: #d55181;
+      --cat-6: #1fae1f;
+      --cat-7: #9085e9;
+      --cat-8: #e66767;
+
+      --warning-surface: #2c2411;
+      --warning-border: #6b5419;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0f10;
+    --surface: #16191c;
+    --surface-2: #1e2225;
+    --ink: #f4f5f3;
+    --ink-soft: #c2c7cb;
+    --ink-muted: #898781;
+    --border: rgba(255,255,255,0.11);
+    --border-strong: rgba(255,255,255,0.24);
+    --accent: #8fa3d9;
+    --accent-ink: #11182c;
+    --accent-soft: #22273b;
+
+    --cat-1: #3987e5;
+    --cat-2: #d95926;
+    --cat-3: #199e70;
+    --cat-4: #c98500;
+    --cat-5: #d55181;
+    --cat-6: #1fae1f;
+    --cat-7: #9085e9;
+    --cat-8: #e66767;
+
+    --warning-surface: #2c2411;
+    --warning-border: #6b5419;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 2200px;
+    margin: 0 auto;
+    padding: 40px clamp(20px, 4vw, 64px) 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .eyebrow {
+    font-family: "Work Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  h1 {
+    font-family: "Archivo", sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 4vw, 38px);
+    letter-spacing: -0.01em;
+    margin: 2px 0 0;
+    text-wrap: balance;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 10px;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+  }
+  .meta-row span b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- tabs ---------- */
+  .tab-bar {
+    display: flex;
+    gap: 28px;
+    border-bottom: 1px solid var(--border);
+    margin-top: -8px;
+  }
+  .tab-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0 2px 13px;
+    font-family: "Work Sans", sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--accent); }
+  #tab-flujo-dinero, #tab-contabilidad {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ---------- stat tiles ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .stat {
+    background: var(--surface);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .stat-value {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .stat-value.muted { color: var(--ink-muted); font-size: 18px; font-weight: 500; }
+  .stat-sub { font-size: 12.5px; color: var(--ink-muted); }
+
+  /* ---------- banner ---------- */
+  .banner {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border: 1px solid var(--warning-border);
+    background: var(--warning-surface);
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .banner .dot {
+    flex: none;
+    width: 9px; height: 9px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--warning);
+  }
+  .banner strong { font-weight: 600; }
+  .banner.clickable {
+    cursor: pointer;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .banner.clickable:hover {
+    background: color-mix(in srgb, var(--warning-surface) 80%, var(--warning) 10%);
+    border-color: var(--warning);
+  }
+  .banner-hint {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    flex: none;
+    align-self: center;
+  }
+
+  /* ---------- card / section ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-family: "Archivo", sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .card-note { font-size: 12.5px; color: var(--ink-muted); }
+
+  /* ---------- chart ---------- */
+  .chart-area {
+    display: flex;
+    align-items: flex-end;
+    gap: 28px;
+    padding: 6px 4px 0;
+    overflow-x: auto;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 0;
+    min-width: 72px;
+  }
+  .bar-total {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .bar-stack {
+    width: 46px;
+    height: 220px;
+    display: flex;
+    flex-direction: column-reverse;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .seg {
+    width: 100%;
+    position: relative;
+  }
+  .seg + .seg { box-shadow: inset 0 2px 0 0 var(--surface); }
+  .bar-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 20px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .legend-swatch {
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    flex: none;
+  }
+
+  /* ---------- ingresos extraordinarios ---------- */
+  .extra-howto {
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+  .extra-howto code {
+    font-family: "IBM Plex Mono", monospace;
+    background: var(--surface-2);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .extra-empty-row td {
+    text-align: center;
+    color: var(--ink-muted);
+    padding: 26px 12px;
+  }
+
+  /* tooltip */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 12.5px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    transition: opacity 0.1s ease;
+    z-index: 20;
+    max-width: 220px;
+  }
+  .tooltip b { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+
+  /* ---------- table ---------- */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border-strong);
+  }
+  tbody td { border-bottom: 1px solid var(--border); color: var(--ink-soft); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child { color: var(--ink); font-weight: 600; font-family: "Work Sans", sans-serif; }
+  td.total-col { color: var(--ink); font-weight: 600; }
+  tfoot td {
+    border-top: 1px solid var(--border-strong);
+    font-weight: 700;
+    color: var(--ink);
+    padding-top: 12px;
+  }
+  tfoot td:first-child { font-family: "Work Sans", sans-serif; }
+  .cell-dim { color: var(--ink-muted); }
+  .cell-editable-manual, .cell-viewable { cursor: pointer; }
+  .cell-editable-manual:hover, .cell-viewable:hover { background: var(--accent-soft); }
+  .projected-row { font-style: italic; background: var(--surface-2); }
+  .projected-row td:first-child { color: var(--ink-soft); font-weight: 500; }
+  .current-row { box-shadow: inset 3px 0 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+  .current-row td:first-child { font-weight: 700; }
+  .current-pill {
+    display: inline-block;
+    font-family: "Work Sans", sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: 4px;
+    padding: 1px 5px;
+    vertical-align: 1px;
+    margin-left: 4px;
+  }
+  .cell-colocado {
+    background: var(--accent-soft);
+    color: var(--ink) !important;
+    font-style: normal;
+    font-weight: 700;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .legend-swatch-inline {
+    display: inline-block;
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    vertical-align: -1px;
+    margin: 0 2px;
+  }
+  .cell-colocado-swatch {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+
+  /* ---------- simulación de escenarios ---------- */
+  .sim-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .sim-hint { font-size: 12.5px; color: var(--ink-muted); }
+  .sim-hint.dirty { color: var(--ink-soft); font-weight: 600; }
+  td.sim-input-cell { padding: 4px 6px; }
+  .sim-input {
+    width: 100%;
+    min-width: 76px;
+    box-sizing: border-box;
+    text-align: right;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+  .sim-input:hover { border-color: var(--border-strong); }
+  .sim-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .sim-input.real-data { background: var(--surface-2); color: var(--ink-muted); border-color: var(--border); }
+  .sim-input.colocado {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .sim-input.edited { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .sim-input[data-abre-desglose] { cursor: pointer; }
+  .sim-input[data-abre-desglose]:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .sim-input[readonly]:not([data-abre-desglose]) { cursor: default; }
+  .sim-input::-webkit-outer-spin-button,
+  .sim-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .sim-input[type="number"] { -moz-appearance: textfield; }
+
+  /* ---------- footer ---------- */
+  footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  footer code {
+    font-family: "IBM Plex Mono", monospace;
+    background: var(--surface-2);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 560px) {
+    .chart-area { gap: 14px; }
+    .bar-stack { width: 34px; }
+  }
+
+  /* ---------- clickable drill-down affordances ---------- */
+  .seg, .legend-item, td.drill, tfoot td.drill {
+    cursor: pointer;
+  }
+  .legend-item {
+    padding: 3px 7px 3px 5px;
+    border-radius: 7px;
+    transition: background 0.1s ease;
+  }
+  .legend-item:hover {
+    background: var(--surface-2);
+  }
+  td.drill, tfoot td.drill {
+    position: relative;
+    transition: background 0.1s ease;
+  }
+  td.drill:hover, tfoot td.drill:hover {
+    background: var(--surface-2);
+  }
+  .seg {
+    transition: filter 0.1s ease;
+  }
+  .seg:hover {
+    filter: brightness(1.08);
+  }
+  .seg-proyectado {
+    cursor: pointer;
+    opacity: 0.55;
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(255,255,255,0.35) 0px,
+      rgba(255,255,255,0.35) 3px,
+      transparent 3px,
+      transparent 7px
+    );
+  }
+  .seg-proyectado:hover { filter: none; }
+  .bar-stack-proyectado { box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+  /* ---------- detail view (pantalla completa, no popup) ---------- */
+  .hidden { display: none !important; }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    align-self: flex-start;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+    font-family: "Work Sans", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .back-btn:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-2); }
+
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-title-group { display: flex; flex-direction: column; gap: 6px; }
+  .detail-cat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Archivo", sans-serif;
+    font-weight: 800;
+    font-size: clamp(22px, 3vw, 30px);
+    text-wrap: balance;
+  }
+  .detail-cat .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .detail-period { font-size: 13.5px; color: var(--ink-muted); }
+  .detail-totals { display: flex; gap: 26px; }
+  .detail-totals .t-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 3px;
+  }
+  .detail-totals .t-value { font-size: 22px; font-weight: 600; }
+
+  .detail-groups { display: flex; flex-direction: column; gap: 16px; }
+  .group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 13px 18px;
+    background: var(--surface-2);
+    font-family: "Archivo", sans-serif;
+    font-weight: 700;
+    font-size: 14.5px;
+  }
+  .group-head .g-count {
+    font-family: "Work Sans", sans-serif;
+    font-weight: 500;
+    color: var(--ink-muted);
+    font-size: 12px;
+    margin-left: 8px;
+  }
+  .group-items { padding: 6px 8px; }
+  .empty-state { padding: 60px 20px; text-align: center; color: var(--ink-muted); font-size: 13px; }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 10px;
+    border-radius: 10px;
+  }
+  .item-row:hover { background: var(--surface-2); }
+  .item-left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .item-desc {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 340px;
+  }
+  .item-meta { font-size: 11.5px; color: var(--ink-muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .badge-unconfirmed {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-soft);
+    border: 1px solid var(--warning-border);
+    background: var(--warning-surface);
+    border-radius: 5px;
+    padding: 1px 6px 1px 5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .badge-unconfirmed::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--warning);
+    flex: none;
+  }
+  .item-right { display: flex; align-items: center; gap: 10px; flex: none; }
+  .item-amount { font-size: 13.5px; }
+  .item-link {
+    color: var(--ink-muted);
+    text-decoration: none;
+    font-size: 11.5px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .item-link:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .add-item-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 10px 14px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+  .add-item-form input {
+    font-family: "Work Sans", sans-serif;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 9px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .add-item-form input[type="text"] { flex: 1; min-width: 0; }
+  .add-item-form input[type="number"] { width: 140px; }
+  .add-item-form button {
+    font-family: "Work Sans", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 14px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .add-item-form button:hover { opacity: 0.9; }
+  .item-delete {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .item-delete:hover { color: var(--critical); border-color: var(--critical); }
+  .db-note {
+    padding: 0 10px 12px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-style: italic;
+  }
+
+  /* ---------- app propia: flashes, barra de acciones, carga manual ---------- */
+  .flash-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .flash {
+    padding: 11px 16px; border-radius: 10px; font-size: 13.5px;
+    border: 1px solid var(--border);
+  }
+  .flash-ok { background: color-mix(in srgb, var(--good) 12%, var(--surface)); border-color: var(--good); }
+  .flash-error { background: var(--warning-surface); border-color: var(--critical); color: var(--critical); }
+
+  .action-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .action-bar form { display: inline; }
+  .btn {
+    font-family: "Work Sans", sans-serif; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 14px;
+    background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary:hover { opacity: 0.9; }
+  .sync-status { font-size: 12.5px; color: var(--ink-muted); }
+
+  .manual-section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .manual-section:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+  .manual-section h3 { margin: 0 0 4px; font-size: 14.5px; font-family: "Archivo", sans-serif; }
+  .manual-section .hint { font-size: 12px; color: var(--ink-muted); margin: 0 0 10px; }
+  .manual-form {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px;
+  }
+  .manual-form input, .manual-form select {
+    font-family: "Work Sans", sans-serif; font-size: 13px; border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 9px; background: var(--surface); color: var(--ink);
+  }
+  .manual-form input[type="text"] { flex: 1; min-width: 160px; }
+  .manual-form input[type="number"] { width: 150px; }
+  .manual-table-wrap { max-height: 220px; overflow-y: auto; }
+  .manual-table-wrap table { min-width: 0; font-size: 12.5px; }
+  .del-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted);
+    border-radius: 6px; width: 22px; height: 22px; cursor: pointer; font-size: 12px; line-height: 1;
+  }
+  .del-btn:hover { color: var(--critical); border-color: var(--critical); }
+</style>
+
+</head>
+<body>
+<div class="wrap" id="view-dashboard">
+
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}
+      <div class="flash-wrap">
+        {% for categoria, mensaje in mensajes %}
+          <div class="flash flash-{{ 'error' if categoria == 'error' else 'ok' }}">{{ mensaje }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <header>
+    <div class="eyebrow">AllTrack SA · Contabilidad</div>
+    <h1>Flujo de caja mensual</h1>
+    <div class="meta-row">
+      <span>Ciclo fiscal <b id="meta-ciclo"></b></span>
+      <span>Desde <b id="meta-desde"></b></span>
+      <span>Datos al <b id="meta-generado"></b></span>
+    </div>
+    <div class="action-bar">
+      <form method="post" action="{{ url_for('sync') }}" onsubmit="this.querySelector('button').textContent='Recalculando… puede tardar unos segundos';">
+        <button type="submit" class="btn primary">Recalcular ahora</button>
+      </form>
+      <form method="post" action="{{ url_for('logout') }}"><button type="submit" class="btn">Cerrar sesión</button></form>
+      <span class="sync-status">
+        {% if ultimos_sync %}
+          Último sync: {{ ultimos_sync[0].script }} — {{ ultimos_sync[0].status }} ({{ ultimos_sync[0].ts }})
+        {% else %}
+          Todavía no corrió ningún sync desde esta app.
+        {% endif %}
+      </span>
+    </div>
+  </header>
+
+  {% if sin_datos %}
+    <div class="empty-state" style="padding:40px; text-align:center; color:var(--ink-muted);">
+      Todavía no hay datos cargados para el ciclo {{ ciclo }} — tocá "Recalcular ahora" para traerlos de Odoo por primera vez.
+    </div>
+  {% endif %}
+
+  {% if not sin_datos %}
+  <div class="tab-bar">
+    <button type="button" class="tab-btn active" id="tab-btn-flujo-dinero" onclick="switchTab('flujo-dinero')">Flujo de Dinero</button>
+    <button type="button" class="tab-btn" id="tab-btn-contabilidad" onclick="switchTab('contabilidad')">Contabilidad</button>
+  </div>
+
+  <div id="tab-flujo-dinero">
+
+  <section class="stats" id="stats"></section>
+
+  <div class="banner" id="banner" style="display:none;" role="button" tabindex="0">
+    <div class="dot"></div>
+    <div id="banner-text" style="flex:1;"></div>
+    <div class="banner-hint" id="banner-hint"></div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Ingresos extraordinarios</div>
+      <div class="card-note">Créditos, aportes u otras entradas puntuales — se suman al ingreso del mes de su fecha</div>
+    </div>
+    <div class="table-scroll">
+      <table id="extra-table"></table>
+    </div>
+    <div class="extra-howto">Para agregar uno nuevo usá el formulario de abajo.</div>
+
+    <div class="manual-section">
+      <h3>Agregar ingreso extraordinario</h3>
+      <form class="manual-form" method="post" action="{{ url_for('manual_ingreso_extra') }}">
+        <input type="date" name="fecha" required>
+        <input type="text" name="descripcion" placeholder="Descripción" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Agregar</button>
+      </form>
+      {% if ingresos_extraordinarios %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Fecha</th><th>Descripción</th><th>Monto</th><th></th></tr></thead>
+          <tbody>
+            {% for e in ingresos_extraordinarios %}
+            <tr>
+              <td>{{ e.fecha }}</td><td>{{ e.descripcion }}</td><td class="num">{{ "{:,.0f}".format(e.monto) }}</td>
+              <td>
+                <form method="post" action="{{ url_for('manual_ingreso_extra_eliminar', id_=e.id) }}" style="display:inline;">
+                  <button type="submit" class="del-btn" title="Eliminar">&times;</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Carga manual — Ingreso mensual y saldo inicial</div>
+      <div class="card-note">Afecta al tablero recién después de tocar "Recalcular ahora"</div>
+    </div>
+
+    <div class="manual-section">
+      <h3>Ingreso mensual</h3>
+      <p class="hint">Un mes sin entrada se muestra "sin dato" en vez de $0.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_ingreso_mensual') }}">
+        <input type="month" name="mes" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+      {% if ingresos_manuales %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Mes</th><th>Monto</th></tr></thead>
+          <tbody>
+            {% for mes, monto in ingresos_manuales %}
+            <tr><td>{{ mes }}</td><td class="num">{{ "{:,.0f}".format(monto) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="manual-section">
+      <h3>Saldo inicial del ciclo {{ ciclo }}</h3>
+      <p class="hint">
+        {% if saldo_inicial_valor is not none %}
+          Actual: <b>${{ "{:,.0f}".format(saldo_inicial_valor) }}</b>{% if saldo_inicial_fecha %} al {{ saldo_inicial_fecha }}{% endif %}
+        {% else %}
+          Todavía no hay saldo inicial cargado para este ciclo.
+        {% endif %}
+      </p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_saldo_inicial') }}">
+        <input type="date" name="fecha" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+    </div>
+
+    <div class="manual-section">
+      <h3>Salida comprometida (gastos futuros ya pactados)</h3>
+      <p class="hint">Ej. cuotas de préstamo ya firmadas — pisa el promedio simulado para ese mes+categoría.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_salida_proyectada') }}">
+        <input type="month" name="mes" required>
+        <select name="categoria" required>
+          {% for c in categorias_flujo %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+        <input type="text" name="descripcion" placeholder="Descripción" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Agregar</button>
+      </form>
+      {% if salida_proyectada %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Mes</th><th>Categoría</th><th>Descripción</th><th>Monto</th><th></th></tr></thead>
+          <tbody>
+            {% for e in salida_proyectada %}
+            <tr>
+              <td>{{ e.mes }}</td><td>{{ e.categoria }}</td><td>{{ e.descripcion }}</td>
+              <td class="num">{{ "{:,.0f}".format(e.monto) }}</td>
+              <td>
+                <form method="post" action="{{ url_for('manual_salida_proyectada_eliminar', id_=e.id) }}" style="display:inline;">
+                  <button type="submit" class="del-btn" title="Eliminar">&times;</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Salida por mes, discriminada por tipo de costo</div>
+      <div class="card-note">Hacé clic en un tramo real o en la leyenda para ver el detalle · las barras rayadas (*) son meses proyectados, no reales</div>
+    </div>
+    <div class="chart-area" id="chart"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Detalle mes a mes</div>
+      <div class="card-note">Los 12 meses del ciclo fiscal · montos en ARS · en los meses ya cerrados, clic en una celda con valor para ver las facturas · los meses proyectados y el mes en curso se cargan desde "Simulación de escenarios", más abajo</div>
+    </div>
+    <div class="table-scroll">
+      <table id="detail-table"></table>
+    </div>
+    <div class="extra-howto">* = mes proyectado (todavía no pasó) — no es un dato real de Odoo, ver nota de "Proyección" más abajo. <span class="legend-swatch-inline cell-colocado-swatch"></span> fondo resaltado = valor que <b>no es un promedio puro</b>: cuota comprometida, ingreso estimado, o un pago/cheque real ya confirmado en Odoo (ej. un echeq con fecha de vto. futura) sumado sobre el promedio — el resto de las celdas en cursiva sí son promedio puro, sin ningún dato real adentro.</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Simulación de escenarios</div>
+      <div class="card-note">Ninguna celda de categoría se tipea a mano, y siempre coincide con "Detalle mes a mes" y el gráfico. En los meses ya cerrados muestra el valor real (no editable). En los meses proyectados y en el mes en curso, hacé clic para abrir la pantalla de carga de gastos proyectados — <span class="legend-swatch-inline" style="background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent);"></span> borde = ya tiene algo cargado (comprometido o gasto proyectado); sin borde y en 0 = todavía no cargaste nada ahí (ya no se estima un promedio en ningún lado del tablero para esa celda). El Ingreso sigue siendo editable acá, y también se copia a "Detalle mes a mes" y al gráfico · <span class="legend-swatch-inline" style="background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);"></span> relleno = lo que editaste ahí.</div>
+    </div>
+    <div class="sim-toolbar">
+      <span class="sim-hint" id="sim-hint">Sin cambios todavía</span>
+      <button class="back-btn" id="sim-reset">Restablecer a la proyección automática</button>
+    </div>
+    <div class="table-scroll">
+      <table id="sim-table"></table>
+    </div>
+    <div class="extra-howto">
+      Esto es un simulador rápido para este navegador (queda solo en este dispositivo) — no cambia la base del tablero.
+      Si un supuesto te convence y querés dejarlo como proyección oficial (para que se vea igual en cualquier PC), cargalo en
+      "Carga manual" más abajo (salida comprometida o ingreso mensual) y corré "Recalcular ahora".
+    </div>
+  </section>
+
+  <footer>
+    <div><b style="color:var(--ink-soft)">Ingreso operativo:</b> por ahora es un valor a cargar a mano en <code>ingresos_manuales.json</code> (en la carpeta del proyecto) hasta que se resuelva la conexión con el sistema de gestión real. Un mes sin ese valor se muestra como "-", no como cero.</div>
+    <div><b style="color:var(--ink-soft)">Ingresos extraordinarios:</b> créditos otorgados, aportes de socios u otras entradas puntuales que no son parte del ingreso operativo normal, cargados en <code>ingresos_extraordinarios.json</code>. Se suman al ingreso del mes de su fecha, pero si ese mes no tiene ingreso operativo cargado el total sigue siendo "-" — el extraordinario se ve igual en su propia lista.</div>
+    <div><b style="color:var(--ink-soft)">Mes — fecha de la factura, no del pago:</b> cada asiento/factura se imputa al mes de su propia fecha en Odoo, nunca al mes en que se terminó de pagar. El monto sigue siendo lo efectivamente pagado hasta hoy (base caja) — una factura sin ningún pago no aporta nada, y una pagada solo parcial aporta solo esa parte (se marca "pagado X de Y" en el detalle) — pero siempre ubicado en el mes de la factura. Montos siempre convertidos a pesos, incluso en facturas en USD.</div>
+    <div><b style="color:var(--ink-soft)">Sin confirmar en Odoo:</b> los asientos/facturas que todavía están en borrador se incluyen en los totales igual (a diferencia de las facturas posteadas sin pagar, que no aportan nada hasta que se pague). Se marcan con la etiqueta "Sin confirmar" en el desglose para poder distinguirlos.</div>
+    <div><b style="color:var(--ink-soft)">Proyección (meses futuros, marcados con *):</b> para cada Tipo de Costo, el valor es lo que hayas cargado a mano en "Gastos proyectados" (clic en la celda, en Simulación de escenarios) — si esa categoría+mes ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. un préstamo pactado), se usa ese monto en cambio, sin sumarle lo cargado a mano (para no contar la misma cuota dos veces). Si no hay ninguna de las dos cosas, la celda va en 0 — no se estima ningún promedio. El ingreso operativo proyectado sale de <code>ingresos_manuales.json</code> si ya cargaste un supuesto para ese mes; si no, queda en "-" — a diferencia de los gastos, el ingreso futuro no se estima por promedio. Los ingresos extraordinarios futuros solo salen de <code>ingresos_extraordinarios.json</code> — nunca se simulan.</div>
+    <div><b style="color:var(--ink-soft)">Desglose:</b> haciendo clic en un tramo del gráfico, en la leyenda o en el aviso de sin confirmar se abre una pantalla con el detalle completo, agrupado por Sub Tipo de Costo, con link directo a cada asiento en Odoo (requiere estar logueado ahí). Para cargar un gasto proyectado hacé clic en la celda correspondiente de "Simulación de escenarios", más abajo (en un mes proyectado o en el gráfico, ese mismo clic abre la misma pantalla, solo para ver). Ahí podés cargar a mano los gastos puntuales que ya sabés que vienen (descripción + monto) y queda guardado en el tablero: se SUMA directo a la Salida/Neto/Saldo de ese mes y de los siguientes, sea un mes proyectado (*) o el mes en curso — lo que no cargues queda en $0. La única excepción es una categoría que ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. Costos Financieros): ese total ya está fijado desde ahí, así que lo que cargues en esa celda puntual es solo para ver el detalle, no se vuelve a sumar (para no contar la misma cuota dos veces).</div>
+    <div>Para actualizar este tablero con los últimos datos de Odoo: botón "Recalcular ahora" arriba (o esperar al cron automático).</div>
+  </footer>
+
+  </div>
+
+  <div id="tab-contabilidad" class="hidden">
+
+  <section class="stats" id="stats-contabilidad"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Contabilidad mensual</div>
+      <div class="card-note">Ingresos = mismo dato que "Flujo de Dinero" · Sueldos = solo la línea de sueldo real de cada asiento (sin "Adicional"/reintegros) · Cargas Sociales / VEP IVA / IIBB / Ganancias / Adelanto Ganancias = diario Impuestos, imputados al mes real del VEP (no al mes en que se pagó) · Préstamos = diario Préstamos</div>
+    </div>
+    <div class="table-scroll">
+      <table id="contabilidad-table"></table>
+    </div>
+    <div class="extra-howto">Pasá el mouse sobre cualquier celda para ver de dónde sale ese número (diario y Sub Tipo Costo en Odoo, F.2051 de ARCA, o el desglose banco por banco). <b>Gastos</b> todavía no tiene fuente automática — hacé clic en la celda (cualquier mes real) para cargarlo directo acá, queda guardado en el tablero. <b>Otros Gastos</b> es automático: total en pesos de las facturas en USD (diario "Purchases") que NO son Factura A (las compras locales en USD con factura A completa quedan afuera, ya tienen su propio tratamiento de IVA), convertidas con la cotización del dólar al cierre de cada mes — hacé clic en la celda para ver el detalle factura por factura. <b>Impuestos al Débito y Crédito</b> tampoco tiene fuente automática — cargalo abajo, banco por banco. Los meses futuros no muestran egresos/saldo porque esta pestaña todavía no tiene proyección propia (a diferencia de "Flujo de Dinero") — el Ingreso de esos meses sí se ve, copiado de la proyección de "Flujo de Dinero". <b>Retenciones</b> viene del F.2051 (línea "Total de retenciones, percepciones y pagos a cuenta") y suma a Total Egresos a pedido del usuario — tené en cuenta que ese mismo descuento también está aplicado dentro de VEP IVA.</div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Carga manual — F.2051 e Impuestos al Débito y Crédito</div>
+      <div class="card-note">Afecta al tablero recién después de tocar "Recalcular ahora" · "Gastos" se carga directo haciendo clic en la celda de la tabla de arriba</div>
+    </div>
+
+    <div class="manual-section">
+      <h3>Retenciones F.2051</h3>
+      <p class="hint">"Total de retenciones, percepciones y pagos a cuenta neto de restituciones" del F.2051 de ese período.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_retenciones_f2051') }}">
+        <input type="month" name="mes" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+      {% if retenciones_f2051 %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table><thead><tr><th>Mes</th><th>Monto</th></tr></thead><tbody>
+          {% for mes, monto in retenciones_f2051 %}
+          <tr><td>{{ mes }}</td><td class="num">{{ "{:,.0f}".format(monto) }}</td></tr>
+          {% endfor %}
+        </tbody></table>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="manual-section">
+      <h3>VEP IVA (F.2051)</h3>
+      <p class="hint">"Saldo de impuesto a favor de ARCA" del F.2051 — pisa el valor que saldría del diario Impuestos de Odoo.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_vep_iva_f2051') }}">
+        <input type="month" name="mes" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+      {% if vep_iva_f2051 %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table><thead><tr><th>Mes</th><th>Monto</th></tr></thead><tbody>
+          {% for mes, monto in vep_iva_f2051 %}
+          <tr><td>{{ mes }}</td><td class="num">{{ "{:,.0f}".format(monto) }}</td></tr>
+          {% endfor %}
+        </tbody></table>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="manual-section">
+      <h3>Impuestos al Débito y Crédito (por banco)</h3>
+      <p class="hint">Impuesto Ley 25413 de cada resumen bancario / MercadoPago. El total del mes es la suma de todos los bancos cargados.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_impuesto_debito_credito') }}">
+        <input type="month" name="mes" required>
+        <input type="text" name="banco" placeholder="Banco (ej. BBVA)" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+      {% if impuestos_debito_credito %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table><thead><tr><th>Mes</th><th>Banco</th><th>Monto</th><th></th></tr></thead><tbody>
+          {% for mes, bancos in impuestos_debito_credito.items() %}
+            {% for banco, monto in bancos.items() %}
+            <tr>
+              <td>{{ mes }}</td><td>{{ banco }}</td><td class="num">{{ "{:,.0f}".format(monto) }}</td>
+              <td>
+                <form method="post" action="{{ url_for('manual_impuesto_debito_credito_eliminar') }}" style="display:inline;">
+                  <input type="hidden" name="mes" value="{{ mes }}">
+                  <input type="hidden" name="banco" value="{{ banco }}">
+                  <button type="submit" class="del-btn" title="Eliminar">&times;</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          {% endfor %}
+        </tbody></table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  </div>
+
+</div>
+
+<div class="wrap hidden" id="view-detail">
+  <button class="back-btn" id="detail-back">&larr; Volver al tablero</button>
+
+  <div class="detail-header">
+    <div class="detail-title-group">
+      <div class="detail-cat"><span class="sw" id="detail-sw"></span><span id="detail-title"></span></div>
+      <div class="detail-period" id="detail-period"></div>
+    </div>
+    <div class="detail-totals">
+      <div><span class="t-label">Asientos</span><span class="t-value num" id="detail-count"></span></div>
+      <div><span class="t-label">Total</span><span class="t-value num" id="detail-total"></span></div>
+    </div>
+  </div>
+
+  <div class="detail-groups" id="detail-groups"></div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DATA = {{ datos_flujo | tojson }};
+const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
+
+  const CATEGORIAS = DATA.categorias_orden;
+  const CAT_VARS = ['--cat-1','--cat-2','--cat-3','--cat-4','--cat-5','--cat-6','--cat-7','--cat-8'];
+  const root = document.documentElement;
+  const catColor = {};
+  CATEGORIAS.forEach((c, i) => {
+    catColor[c] = getComputedStyle(root).getPropertyValue(CAT_VARS[i]).trim();
+  });
+  const tooltip = document.getElementById('tooltip');
+
+  const fmt = (n) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.round(n));
+  const fmtMoney = (n) => '$\u00A0' + fmt(n);
+  const mesLabel = (ym) => {
+    const [y, m] = ym.split('-');
+    const nombres = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    return nombres[parseInt(m, 10) - 1] + ' ' + y.slice(2);
+  };
+
+  const meses = Object.keys(DATA.meses).sort();
+  const mesesReales = meses.filter(m => !DATA.meses[m].proyectado);
+  const hoyMes = mesesReales[mesesReales.length - 1] || null;
+
+  function recalcularSaldos() {
+    let saldo = DATA.saldo_inicial.valor;
+    let disponible = true;
+    meses.forEach(m => {
+      const info = DATA.meses[m];
+      if (info.neto === null || info.neto === undefined) disponible = false;
+      if (disponible) { saldo += info.neto; info.saldo = saldo; }
+      else { info.saldo = null; }
+    });
+  }
+
+  // "Detalle mes a mes" y el gráfico copian el mismo criterio que
+  // "Simulación de escenarios" para los meses no vencidos (proyectados):
+  // una categoría sin nada comprometido ni cargado a mano pasa a 0 en vez
+  // de mostrar el promedio estadístico -- así los tres lugares del tablero
+  // muestran siempre el mismo número para la misma celda.
+  meses.forEach(m => {
+    const info = DATA.meses[m];
+    if (!info.proyectado) return;
+    const fuentes = info.categorias_fuente || {};
+    CATEGORIAS.forEach(c => {
+      if (fuentes[c] === 'simulado') info.categorias[c] = 0;
+    });
+    info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
+    if (info.ingreso !== null && info.ingreso !== undefined) info.neto = info.ingreso - info.salida;
+  });
+  recalcularSaldos();
+
+  // Foto de cómo queda cada categoría de cada mes ANTES de sumarle lo
+  // cargado a mano en "Gastos proyectados" -- sirve de base para no perder
+  // la cuenta cuando se agrega o se borra un ítem.
+  const categoriasBaseTodos = {};
+  meses.forEach(m => { categoriasBaseTodos[m] = { ...DATA.meses[m].categorias }; });
+
+  // Para un mes proyectado, si la categoría ya viene de salida_proyectada.json
+  // ("comprometido"), ese total ya está completo -- no se le suma nada más
+  // acá (si se hiciera, un gasto proyectado que es la MISMA cuota ya cargada
+  // ahí, como pasa con Costos Financieros, se contaría dos veces). Si la
+  // categoría es pura estadística ("simulado", ya en 0) o mezcla con un
+  // pago real ("simulado+real"), sumar es seguro porque no hay nada
+  // repetido debajo.
+  function estaFijadoPorComprometido(mes, categoria) {
+    const info = DATA.meses[mes];
+    if (!info.proyectado) return false;
+    const f = (info.categorias_fuente || {})[categoria];
+    return f === 'comprometido' || f === 'comprometido+real';
+  }
+
+  async function aplicarGastoProyectado(mes, categoria) {
+    if (estaFijadoPorComprometido(mes, categoria)) return;
+    const manuales = await cargarManual(mes, categoria);
+    const sumManual = manuales.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    const info = DATA.meses[mes];
+    info.categorias[categoria] = (categoriasBaseTodos[mes][categoria] || 0) + sumManual;
+    info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
+    if (info.ingreso !== null && info.ingreso !== undefined) {
+      info.neto = info.ingreso - info.salida;
+    }
+    recalcularSaldos();
+    renderChart();
+    renderTable();
+    if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(mes, categoria);
+  }
+
+  document.getElementById('meta-ciclo').textContent = DATA.ciclo_fiscal;
+  document.getElementById('meta-desde').textContent = DATA.fecha_desde;
+  document.getElementById('meta-generado').textContent = new Date(DATA.generado).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+
+  if (DATA.proyeccion_base) {
+    const pb = DATA.proyeccion_base;
+    const elN = document.getElementById('proy-n-meses');
+    const elBase = document.getElementById('proy-meses-base');
+    if (elN) elN.textContent = (pb.meses_base || []).length;
+    if (elBase) elBase.textContent = (pb.meses_base || []).map(mesLabel).join(', ');
+  }
+
+  // ---------- stats (solo meses reales -- lo proyectado no cuenta como "ya pasó") ----------
+  let totalSalida = 0, totalIngreso = 0, totalIngresoExtra = 0, mesesConIngreso = 0;
+  mesesReales.forEach(m => {
+    totalSalida += DATA.meses[m].salida;
+    totalIngresoExtra += DATA.meses[m].ingreso_extra || 0;
+    if (DATA.meses[m].ingreso !== null && DATA.meses[m].ingreso !== undefined) {
+      totalIngreso += DATA.meses[m].ingreso;
+      mesesConIngreso++;
+    }
+  });
+
+  const statsEl = document.getElementById('stats');
+  const tienesIngresos = mesesConIngreso > 0;
+  const saldoInicialVal = (DATA.saldo_inicial && DATA.saldo_inicial.valor) || 0;
+  const saldoInicialFecha = DATA.saldo_inicial && DATA.saldo_inicial.fecha;
+  const ultimoMesConocido = [...mesesReales].reverse()
+    .find(m => DATA.meses[m].saldo !== null && DATA.meses[m].saldo !== undefined);
+  const ultimoSaldoConocido = ultimoMesConocido !== undefined ? DATA.meses[ultimoMesConocido].saldo : undefined;
+  const statsHtml = [
+    `<div class="stat">
+      <div class="stat-label">Liquidez inicio de ciclo</div>
+      <div class="stat-value num">${fmtMoney(saldoInicialVal)}</div>
+      <div class="stat-sub">${saldoInicialFecha ? 'Al ' + saldoInicialFecha : 'Saldo inicial'}</div>
+    </div>`,
+    `<div class="stat">
+      <div class="stat-label">Facturación total del ciclo</div>
+      <div class="stat-value ${tienesIngresos ? 'num' : 'muted'}">${tienesIngresos ? fmtMoney(totalIngreso) : '-'}</div>
+      <div class="stat-sub">${tienesIngresos ? mesesConIngreso + ' de ' + mesesReales.length + ' mes(es) transcurridos cargado(s) a mano' : 'Pendiente de integración'}${totalIngresoExtra ? ' · incl. ' + fmtMoney(totalIngresoExtra) + ' extraordinario' : ''}</div>
+    </div>`,
+    `<div class="stat">
+      <div class="stat-label">Neto del ciclo</div>
+      <div class="stat-value ${tienesIngresos ? 'num' : 'muted'}" style="${tienesIngresos ? 'color:' + (totalIngreso - totalSalida >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${tienesIngresos ? fmtMoney(totalIngreso - totalSalida) : '—'}</div>
+      <div class="stat-sub">Facturación − salida</div>
+    </div>`,
+    `<div class="stat">
+      <div class="stat-label">Saldo actual</div>
+      <div class="stat-value ${ultimoSaldoConocido !== undefined ? 'num' : 'muted'}" style="${ultimoSaldoConocido !== undefined ? 'color:' + (ultimoSaldoConocido >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${ultimoSaldoConocido !== undefined ? fmtMoney(ultimoSaldoConocido) : '-'}</div>
+      <div class="stat-sub">${ultimoMesConocido !== undefined ? 'Al cierre de ' + mesLabel(ultimoMesConocido) : 'Pendiente de datos'}</div>
+    </div>`
+  ].join('');
+  statsEl.innerHTML = statsHtml;
+
+  // ---------- banner (borradores pendientes) ----------
+  const pend = DATA.borradores_pendientes;
+  if (pend && pend.cantidad_con_tipo_costo > 0) {
+    const bannerEl = document.getElementById('banner');
+    bannerEl.style.display = 'flex';
+    bannerEl.classList.add('clickable');
+    document.getElementById('banner-text').innerHTML =
+      `Los totales de abajo <strong>incluyen ${pend.cantidad_con_tipo_costo} asiento(s) sin confirmar</strong> en Odoo todavía, por ` +
+      `<b class="num">${fmtMoney(pend.monto_con_tipo_costo)}</b>. Conviene revisarlos y publicarlos en Odoo cuando se pueda.`;
+    document.getElementById('banner-hint').textContent = 'Ver detalle →';
+    const abrirBorradores = () => openDrilldownItems(pend.detalle || [], 'Sin confirmar en Odoo', 'Incluidos en los totales', '#898781');
+    bannerEl.addEventListener('click', abrirBorradores);
+    bannerEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirBorradores(); } });
+  }
+
+  // ---------- ingresos extraordinarios ----------
+  (function buildExtraTable() {
+    const extraTable = document.getElementById('extra-table');
+    const entradas = DATA.ingresos_extraordinarios || [];
+    const thead = '<thead><tr><th>Fecha</th><th>Descripción</th><th>Monto</th></tr></thead>';
+    let body;
+    if (!entradas.length) {
+      body = `<tbody><tr class="extra-empty-row"><td colspan="3">Todavía no se cargó ningún ingreso extraordinario.</td></tr></tbody>`;
+    } else {
+      const filas = entradas.map(e => `
+        <tr>
+          <td>${e.fecha}</td>
+          <td>${e.descripcion}</td>
+          <td class="num total-col">${fmtMoney(e.monto)}</td>
+        </tr>`).join('');
+      const total = entradas.reduce((s, e) => s + e.monto, 0);
+      body = `<tbody>${filas}</tbody><tfoot><tr><td colspan="2">Total</td><td class="num">${fmtMoney(total)}</td></tr></tfoot>`;
+    }
+    extraTable.innerHTML = thead + body;
+  })();
+
+  // ---------- chart ----------
+  const chartEl = document.getElementById('chart');
+
+  function renderChart() {
+    // Meses con actividad real + meses proyectados (con textura distinta) --
+    // se saltean solo los meses futuros sin ningún dato real ni proyectado.
+    const mesesDelGrafico = meses.filter(m => {
+      const info = DATA.meses[m];
+      return info.proyectado || info.salida > 0 || (info.ingreso !== null && info.ingreso !== undefined);
+    });
+    const maxSalida = Math.max(...mesesDelGrafico.map(m => DATA.meses[m].salida), 1);
+    chartEl.innerHTML = '';
+
+    mesesDelGrafico.forEach(m => {
+      const info = DATA.meses[m];
+      const fuentes = info.categorias_fuente || {};
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      const stack = document.createElement('div');
+      stack.className = 'bar-stack' + (info.proyectado ? ' bar-stack-proyectado' : '');
+      const heightPx = 220 * (info.salida / maxSalida);
+      stack.style.height = Math.max(heightPx, 4) + 'px';
+
+      CATEGORIAS.forEach(cat => {
+        const val = info.categorias[cat];
+        if (!val) return;
+        const seg = document.createElement('div');
+        seg.className = 'seg' + (info.proyectado ? ' seg-proyectado' : '');
+        seg.style.background = catColor[cat];
+        seg.style.height = (val / info.salida * 100) + '%';
+        seg.addEventListener('mousemove', (ev) => {
+          tooltip.style.opacity = '1';
+          tooltip.style.left = ev.clientX + 'px';
+          tooltip.style.top = (ev.clientY - 10) + 'px';
+          // Si val > 0 en un mes proyectado, siempre hay algo concreto detrás
+          // (val arranca en 0 salvo que haya comprometido o se haya cargado
+          // algo a mano) -- fuentes[cat] solo distingue si ese algo es un
+          // comprometido de Python o un gasto cargado acá.
+          const etiquetaFuente = fuentes[cat] === 'simulado' ? 'cargado a mano' : (fuentes[cat] || 'simulado');
+          const nota = info.proyectado ? `<br><i>Proyectado (${etiquetaFuente})</i>` : '';
+          tooltip.innerHTML = `${cat}<br><b>${fmtMoney(val)}</b>${nota}`;
+        });
+        seg.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+        seg.addEventListener('click', () => {
+          if (info.proyectado || m === hoyMes) openDrilldownProyectado(cat, m);
+          else openDrilldown(cat, m);
+        });
+        stack.appendChild(seg);
+      });
+
+      col.appendChild(stack);
+      const total = document.createElement('div');
+      total.className = 'bar-total num';
+      total.textContent = fmtMoney(info.salida);
+      col.appendChild(total);
+      const label = document.createElement('div');
+      label.className = 'bar-label';
+      label.textContent = mesLabel(m) + (info.proyectado ? ' *' : '');
+      col.appendChild(label);
+      chartEl.appendChild(col);
+    });
+  }
+  renderChart();
+
+  const legendEl = document.getElementById('legend');
+  legendEl.innerHTML = CATEGORIAS.map((cat, i) =>
+    `<div class="legend-item" data-cat-idx="${i}"><div class="legend-swatch" style="background:${catColor[cat]}"></div>${cat}</div>`
+  ).join('');
+  legendEl.querySelectorAll('.legend-item').forEach((el, i) => {
+    el.addEventListener('click', () => openDrilldown(CATEGORIAS[i], null));
+  });
+
+  // ---------- table ----------
+  const table = document.getElementById('detail-table');
+  const fuenteLabel = { comprometido: 'comprometido', simulado: 'simulado (promedio)', manual: 'carga manual', 'comprometido+real': 'comprometido + real cargado', 'simulado+real': 'simulado (promedio) + real cargado' };
+
+  function renderTable() {
+    const totalesPorCategoria = {};
+    CATEGORIAS.forEach(c => totalesPorCategoria[c] = 0);
+    let totalSalidaCompleto = 0, totalIngresoCompleto = 0, algunIngresoCompleto = false;
+
+    let thead = '<thead><tr><th>Mes</th>' + CATEGORIAS.map(c => `<th>${c}</th>`).join('') + '<th>Salida</th><th>Ingreso</th><th>Neto</th><th>Saldo</th></tr></thead>';
+    let tbodyRows = meses.map(m => {
+      const info = DATA.meses[m];
+      const fuentes = info.categorias_fuente || {};
+      const esCorriente = m === hoyMes;
+      const cells = CATEGORIAS.map(c => {
+        const val = info.categorias[c] || 0;
+        totalesPorCategoria[c] += val;
+        if (info.proyectado) {
+          // fuentes[c] solo sabe lo que calculó Python (comprometido vs
+          // simulado); si además hay un gasto proyectado cargado a mano
+          // que ya se sumó (ver aplicarGastoProyectado), val ya no coincide
+          // con la base original y la celda también se resalta.
+          const colocado = fuentes[c] !== 'simulado' ||
+            Math.abs(val - (categoriasBaseTodos[m][c] || 0)) > 0.5;
+          const etiqueta = colocado ? (fuenteLabel[fuentes[c]] || 'cargado a mano') : 'simulado';
+          const titulo = (val ? `Proyectado — ${etiqueta} — ` : '') + 'cargá el desglose desde Simulación de escenarios, más abajo';
+          return `<td class="num ${colocado ? 'cell-colocado' : 'cell-dim'}" title="${titulo}">${val ? fmt(val) : '—'}</td>`;
+        }
+        if (esCorriente) {
+          return `<td class="num ${val ? '' : 'cell-dim'}" title="Cargá el desglose desde Simulación de escenarios, más abajo">${val ? fmt(val) : '—'}</td>`;
+        }
+        const cls = val ? 'num drill' : 'num cell-dim';
+        return `<td class="${cls}" data-cat="${c}" data-mes="${m}">${val ? fmt(val) : '—'}</td>`;
+      }).join('');
+      const ingreso = info.ingreso;
+      const neto = info.neto;
+      const saldo = info.saldo;
+      totalSalidaCompleto += info.salida;
+      if (ingreso !== null && ingreso !== undefined) { totalIngresoCompleto += ingreso; algunIngresoCompleto = true; }
+      const ingresoColocado = info.proyectado && info.ingreso_fuente === 'manual';
+      const tituloIngreso = info.proyectado && info.ingreso_fuente ? `title="Proyectado — ${fuenteLabel[info.ingreso_fuente] || info.ingreso_fuente}"` : '';
+      return `<tr class="${info.proyectado ? 'projected-row' : ''}${esCorriente ? ' current-row' : ''}">
+        <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${esCorriente ? ' <span class="current-pill">hoy</span>' : ''}</td>
+        ${cells}
+        <td class="num total-col ${info.salida ? '' : 'cell-dim'}">${info.salida ? fmt(info.salida) : '—'}</td>
+        <td class="num ${ingresoColocado ? 'cell-colocado' : (ingreso === null ? 'cell-dim' : '')}" ${tituloIngreso}>${ingreso === null || ingreso === undefined ? '-' : fmt(ingreso)}</td>
+        <td class="num ${neto === null ? 'cell-dim' : ''}" style="${neto !== null && !info.proyectado ? 'color:' + (neto >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${neto === null ? '—' : fmt(neto)}</td>
+        <td class="num total-col ${saldo === null ? 'cell-dim' : ''}">${saldo === null ? '-' : fmt(saldo)}</td>
+      </tr>`;
+    }).join('');
+
+    const ultimoSaldo = [...meses].reverse().map(m => DATA.meses[m].saldo).find(s => s !== null && s !== undefined);
+
+    let tfoot = `<tfoot><tr><td>Total ciclo *</td>` +
+      CATEGORIAS.map(c => `<td class="num">${totalesPorCategoria[c] ? fmt(totalesPorCategoria[c]) : '—'}</td>`).join('') +
+      `<td class="num">${fmt(totalSalidaCompleto)}</td>` +
+      `<td class="num">${algunIngresoCompleto ? fmt(totalIngresoCompleto) : '-'}</td>` +
+      `<td class="num">${algunIngresoCompleto ? fmt(totalIngresoCompleto - totalSalidaCompleto) : '—'}</td>` +
+      `<td class="num">${ultimoSaldo !== undefined ? fmt(ultimoSaldo) : '-'}</td>` +
+      `</tr></tfoot>`;
+
+    table.innerHTML = thead + '<tbody>' + tbodyRows + '</tbody>' + tfoot;
+
+    table.querySelectorAll('td.drill').forEach(td => {
+      td.addEventListener('click', () => openDrilldown(td.dataset.cat, td.dataset.mes || null));
+    });
+  }
+  renderTable();
+
+  // ---------- simulación de escenarios (editable, solo meses futuros) ----------
+  (function buildSimulador() {
+    const SIM_KEY = 'flujo_caja_sim_' + DATA.ciclo_fiscal;
+
+    // defaults: valor de partida de cada celda (real si Odoo ya lo trajo, si no el
+    // mejor dato disponible -- comprometido/simulado en meses futuros, o 0 si todavía
+    // no se cargó nada para esa categoría puntual en un mes ya transcurrido).
+    // esReal: si ese default viene de un dato real de Odoo (para pintarlo gris).
+    // esColocado: si ese default es algo cargado a mano (cuota comprometida en
+    // salida_proyectada.json, o ingreso manual en ingresos_manuales.json) -- no es
+    // un promedio simulado ni un dato de Odoo, así que se marca distinto.
+    const defaults = {};
+    const esReal = {};
+    const esColocado = {};
+    meses.forEach(m => {
+      const info = DATA.meses[m];
+      const fuentes = info.categorias_fuente || {};
+      const cats = {}, catsReal = {}, catsColocado = {};
+      CATEGORIAS.forEach(c => {
+        // DATA.meses[m].categorias ya viene con las celdas puramente
+        // "simulado" (sin nada comprometido ni cargado a mano) en 0 -- ver
+        // más arriba, antes del primer renderChart()/renderTable(). Por
+        // eso acá "Detalle mes a mes", el gráfico y el Simulador siempre
+        // muestran el mismo número para la misma celda.
+        const v = info.categorias[c] || 0;
+        cats[c] = v;
+        catsReal[c] = !info.proyectado && v > 0;
+        catsColocado[c] = info.proyectado && fuentes[c] !== 'simulado';
+      });
+      const ingresoVal = (info.ingreso !== null && info.ingreso !== undefined) ? info.ingreso : 0;
+      defaults[m] = { categorias: cats, ingreso: ingresoVal };
+      esReal[m] = { categorias: catsReal, ingreso: !info.proyectado && info.ingreso !== null && info.ingreso !== undefined };
+      esColocado[m] = { categorias: catsColocado, ingreso: info.proyectado && info.ingreso_fuente === 'manual' };
+    });
+
+    function cargarGuardado() {
+      try {
+        const raw = localStorage.getItem(SIM_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch { return {}; }
+    }
+    function guardar() {
+      try { localStorage.setItem(SIM_KEY, JSON.stringify(overrides)); } catch {}
+    }
+
+    // overrides: solo lo que el usuario efectivamente cambió (sparse)
+    let overrides = cargarGuardado();
+
+    // Limpieza: ninguna celda de categoría acepta ya un override tipeado a
+    // mano -- los meses cerrados muestran siempre el valor real (igual a
+    // "Detalle mes a mes"), y los proyectados/el mes en curso abren la
+    // pantalla de gastos proyectados. Un override viejo de categoría
+    // guardado antes de este cambio mostraría un número que ya no se puede
+    // corregir tipeando, así que se descarta. El override de Ingreso no se
+    // toca -- ese sigue siendo una hipótesis editable.
+    let huboLimpieza = false;
+    Object.keys(overrides).forEach(m => {
+      const o = overrides[m];
+      if (o.categorias) { delete o.categorias; huboLimpieza = true; }
+      if (o.ingreso === undefined) { delete overrides[m]; huboLimpieza = true; }
+    });
+    if (huboLimpieza) { try { localStorage.setItem(SIM_KEY, JSON.stringify(overrides)); } catch {} }
+
+    function valorActual(m, cat) {
+      const ov = overrides[m];
+      if (ov && ov.categorias && ov.categorias[cat] !== undefined) return ov.categorias[cat];
+      return defaults[m].categorias[cat];
+    }
+    function ingresoActual(m) {
+      const ov = overrides[m];
+      if (ov && ov.ingreso !== undefined) return ov.ingreso;
+      return defaults[m].ingreso;
+    }
+    function hayOverrides() {
+      return Object.keys(overrides).length > 0;
+    }
+
+    function actualizarHint() {
+      const hint = document.getElementById('sim-hint');
+      if (hayOverrides()) {
+        hint.textContent = 'Cambios guardados en este navegador';
+        hint.classList.add('dirty');
+      } else {
+        hint.textContent = 'Sin cambios todavía — en gris, lo que ya leyó Odoo';
+        hint.classList.remove('dirty');
+      }
+    }
+
+    // El Ingreso de "Detalle mes a mes" y el gráfico copian el de acá --
+    // igual que ya pasa con las categorías de gasto. sincronizarIngresoDetalle
+    // deja DATA.meses[m] consistente; quien la llama se encarga de
+    // recalcularSaldos()/renderChart()/renderTable() después.
+    function sincronizarIngresoDetalle(m) {
+      const info = DATA.meses[m];
+      info.ingreso = ingresoActual(m);
+      info.neto = info.ingreso - info.salida;
+    }
+
+    // Al cargar la página: si ya había un override de Ingreso guardado de
+    // antes, aplicarlo a DATA antes del primer pintado para que "Detalle
+    // mes a mes" y el gráfico arranquen ya sincronizados.
+    let huboSyncIngresoInicial = false;
+    Object.keys(overrides).forEach(m => {
+      if (overrides[m].ingreso !== undefined && DATA.meses[m]) {
+        sincronizarIngresoDetalle(m);
+        huboSyncIngresoInicial = true;
+      }
+    });
+    if (huboSyncIngresoInicial) { recalcularSaldos(); renderChart(); renderTable(); }
+
+    const simTable = document.getElementById('sim-table');
+    let thead = '<thead><tr><th>Mes</th>' + CATEGORIAS.map(c => `<th>${c}</th>`).join('') +
+      '<th>Salida</th><th>Ingreso</th><th>Neto</th><th>Saldo</th></tr></thead>';
+
+    const filasHtml = meses.map(m => {
+      const info = DATA.meses[m];
+      const abreDesglose = info.proyectado || m === hoyMes;
+      const catCells = CATEGORIAS.map(c => {
+        const attrs = abreDesglose
+          ? ' data-abre-desglose="1" title="Clic para ver o cargar el desglose de este gasto proyectado"'
+          : ' title="Mes cerrado — igual al Detalle mes a mes, no editable"';
+        return `<td class="sim-input-cell"><input class="sim-input" type="number" step="1" readonly data-mes="${m}" data-cat="${c}"${attrs} value="${Math.round(valorActual(m, c))}"></td>`;
+      }).join('');
+      return `<tr data-mes-row="${m}" class="${m === hoyMes ? 'current-row' : ''}">
+        <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${m === hoyMes ? ' <span class="current-pill">hoy</span>' : ''}</td>
+        ${catCells}
+        <td class="num total-col" data-out="salida">—</td>
+        <td class="sim-input-cell"><input class="sim-input" type="number" step="1" data-mes="${m}" data-ingreso="1" value="${Math.round(ingresoActual(m))}"></td>
+        <td class="num" data-out="neto">—</td>
+        <td class="num total-col" data-out="saldo">—</td>
+      </tr>`;
+    }).join('');
+
+    simTable.innerHTML = thead + '<tbody>' + filasHtml + '</tbody>';
+
+    function recalcular() {
+      let saldo = saldoInicialVal;
+      meses.forEach(m => {
+        const salida = CATEGORIAS.reduce((s, c) => s + valorActual(m, c), 0);
+        const ingreso = ingresoActual(m);
+        const neto = ingreso - salida;
+        saldo += neto;
+        const row = simTable.querySelector(`tr[data-mes-row="${m}"]`);
+        if (!row) return;
+        row.querySelector('[data-out="salida"]').textContent = fmt(salida);
+        const netoEl = row.querySelector('[data-out="neto"]');
+        netoEl.textContent = fmt(neto);
+        netoEl.style.color = neto >= 0 ? 'var(--good)' : 'var(--critical)';
+        row.querySelector('[data-out="saldo"]').textContent = fmt(saldo);
+      });
+    }
+
+    function marcarEstados() {
+      simTable.querySelectorAll('.sim-input').forEach(inp => {
+        const m = inp.dataset.mes;
+        const esIngreso = !!inp.dataset.ingreso;
+        const def = esIngreso ? defaults[m].ingreso : defaults[m].categorias[inp.dataset.cat];
+        const real = esIngreso ? esReal[m].ingreso : esReal[m].categorias[inp.dataset.cat];
+        const colocado = esIngreso ? esColocado[m].ingreso : esColocado[m].categorias[inp.dataset.cat];
+        const cambiado = Number(inp.value) !== Math.round(def);
+        inp.classList.toggle('edited', cambiado);
+        inp.classList.toggle('real-data', !cambiado && real);
+        inp.classList.toggle('colocado', !cambiado && colocado);
+      });
+    }
+
+    simTable.addEventListener('input', (ev) => {
+      const inp = ev.target;
+      if (!inp.classList.contains('sim-input')) return;
+      const m = inp.dataset.mes;
+      const val = inp.value === '' ? 0 : Number(inp.value);
+      if (!overrides[m]) overrides[m] = { categorias: {} };
+      if (inp.dataset.ingreso) {
+        overrides[m].ingreso = val;
+      } else {
+        if (!overrides[m].categorias) overrides[m].categorias = {};
+        overrides[m].categorias[inp.dataset.cat] = val;
+      }
+      // limpiar overrides vacíos para no ensuciar el localStorage
+      Object.keys(overrides).forEach(k => {
+        const o = overrides[k];
+        const catsIguales = CATEGORIAS.every(c =>
+          o.categorias?.[c] === undefined || o.categorias[c] === Math.round(defaults[k].categorias[c])
+        );
+        const ingresoIgual = o.ingreso === undefined || o.ingreso === Math.round(defaults[k].ingreso);
+        if (catsIguales && ingresoIgual) delete overrides[k];
+      });
+      guardar();
+      recalcular();
+      marcarEstados();
+      actualizarHint();
+      if (inp.dataset.ingreso) {
+        sincronizarIngresoDetalle(m);
+        recalcularSaldos();
+        renderChart();
+        renderTable();
+      }
+    });
+
+    simTable.addEventListener('click', (ev) => {
+      const inp = ev.target.closest('.sim-input[data-abre-desglose]');
+      if (!inp) return;
+      openDrilldownProyectado(inp.dataset.cat, inp.dataset.mes);
+    });
+
+    // ---------- tooltip con el detalle de cada ítem, al pasar el mouse ----------
+    // Un solo fetch de toda la colección al cargar la página (en vez de una
+    // consulta por celda al pasar el mouse) para que el tooltip aparezca al
+    // instante. window.actualizarCacheDesglose la mantiene al día cuando se
+    // carga/borra algo desde la pantalla de desglose.
+    let desgloseCache = {};
+    // No se auto-invoca acá: en este punto del script "dbInit" (definida
+    // más abajo) todavía no existe -- referenciarla ahora tiraría
+    // "Cannot access before initialization". window.cargarCacheDesglose
+    // queda lista para que la llame el bootstrap del final del script,
+    // una vez que dbInit ya está declarada.
+    window.cargarCacheDesglose = async () => {
+      await dbInit;
+      if (!db) return;
+      try {
+        const r = await fetch('/api/desglose_proyectado');
+        const items = r.ok ? await r.json() : [];
+        items.forEach(data => {
+          const key = data.mes + '|' + data.categoria;
+          (desgloseCache[key] = desgloseCache[key] || []).push(data);
+        });
+      } catch (e) {}
+    };
+    window.actualizarCacheDesglose = (mes, categoria, items) => {
+      desgloseCache[mes + '|' + categoria] = items;
+    };
+    window.sumDesglose = (mes, categoria) =>
+      (desgloseCache[mes + '|' + categoria] || []).reduce((s, it) => s + (Number(it.monto) || 0), 0);
+
+    function tooltipDesgloseHtml(mes, categoria) {
+      const reales = detalle.filter(it => it.categoria === categoria && it.mes === mes);
+      const manuales = desgloseCache[mes + '|' + categoria] || [];
+      if (!reales.length && !manuales.length) return null;
+      const filas = reales.map(it => `${escHtml(it.descripcion)}: <b>${fmtMoney(it.monto)}</b>`)
+        .concat(manuales.map(it => `${escHtml(it.descripcion)}: <b>${fmtMoney(Number(it.monto) || 0)}</b>`));
+      return filas.join('<br>');
+    }
+
+    simTable.addEventListener('mousemove', (ev) => {
+      const inp = ev.target.closest('.sim-input[data-abre-desglose]');
+      const html = inp ? tooltipDesgloseHtml(inp.dataset.mes, inp.dataset.cat) : null;
+      if (!html) { tooltip.style.opacity = '0'; return; }
+      tooltip.style.opacity = '1';
+      tooltip.style.left = ev.clientX + 'px';
+      tooltip.style.top = (ev.clientY - 10) + 'px';
+      tooltip.innerHTML = html;
+    });
+    simTable.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+
+    // Permite que aplicarGastoProyectado (definida más arriba) avise acá cuando
+    // se carga/borra un gasto proyectado de cualquier mes desde la pantalla de
+    // desglose, para que esta grilla muestre el valor actualizado sin recargar.
+    window.refrescarSimuladorMes = (mes, cat) => {
+      if (!defaults[mes]) return;
+      defaults[mes].categorias[cat] = DATA.meses[mes].categorias[cat] || 0;
+      esColocado[mes].categorias[cat] = esColocado[mes].categorias[cat] ||
+        Math.abs(DATA.meses[mes].categorias[cat] - (categoriasBaseTodos[mes][cat] || 0)) > 0.5;
+      const ov = overrides[mes];
+      const tieneOverride = ov && ov.categorias && ov.categorias[cat] !== undefined;
+      if (!tieneOverride) {
+        const inp = simTable.querySelector(`.sim-input[data-mes="${mes}"][data-cat="${cat}"]`);
+        if (inp) inp.value = Math.round(defaults[mes].categorias[cat]);
+      }
+      recalcular();
+      marcarEstados();
+    };
+
+    document.getElementById('sim-reset').addEventListener('click', () => {
+      const mesesConIngresoOverride = Object.keys(overrides).filter(m => overrides[m].ingreso !== undefined);
+      overrides = {};
+      try { localStorage.removeItem(SIM_KEY); } catch {}
+      simTable.querySelectorAll('.sim-input').forEach(inp => {
+        const m = inp.dataset.mes;
+        inp.value = inp.dataset.ingreso
+          ? Math.round(defaults[m].ingreso)
+          : Math.round(defaults[m].categorias[inp.dataset.cat]);
+      });
+      recalcular();
+      marcarEstados();
+      actualizarHint();
+      if (mesesConIngresoOverride.length) {
+        mesesConIngresoOverride.forEach(sincronizarIngresoDetalle);
+        recalcularSaldos();
+        renderChart();
+        renderTable();
+      }
+    });
+
+    recalcular();
+    marcarEstados();
+    actualizarHint();
+  })();
+
+  // ---------- pestañas: Flujo de Dinero / Contabilidad ----------
+  function switchTab(nombre) {
+    const esContabilidad = nombre === 'contabilidad';
+    document.getElementById('tab-flujo-dinero').classList.toggle('hidden', esContabilidad);
+    document.getElementById('tab-contabilidad').classList.toggle('hidden', !esContabilidad);
+    document.getElementById('tab-btn-flujo-dinero').classList.toggle('active', !esContabilidad);
+    document.getElementById('tab-btn-contabilidad').classList.toggle('active', esContabilidad);
+  }
+
+  // ---------- pestaña Contabilidad ----------
+  const CONTABILIDAD_LABELS = {
+    'Gastos': 'Gastos',
+    'Otros Gastos': 'Otros Gastos',
+    'Sueldos': 'Sueldos',
+    'Cargas Sociales': 'Cargas Sociales',
+    'VEP IVA': 'VEP IVA',
+    'VEP IIBB': 'VEP IIBB',
+    'VEP Ganancias': 'VEP Ganancias',
+    'VEP Adelanto Ganancias': 'VEP Adelanto Ganancias',
+    'Impuestos al Debito y Credito': 'Impuestos Débito y Crédito',
+    'Prestamos': 'Préstamos',
+    'Retenciones': 'Retenciones',
+  };
+  // Categorías de Contabilidad que se cargan a mano directo en el tablero
+  // (clic en la celda, ver abrirEditorContabilidad más abajo) -- solo en
+  // meses reales, Contabilidad no proyecta meses futuros.
+  const EDITABLES_CONTABILIDAD = new Set(['Gastos']);
+  // Categorías con detalle factura por factura para ver (no editar) --
+  // clic en la celda abre el listado, ver abrirDetalleOtrosGastos.
+  const VER_DETALLE_CONTABILIDAD = new Set(['Otros Gastos']);
+
+  function renderStatsContabilidad() {
+    const el = document.getElementById('stats-contabilidad');
+    if (!el) return;
+    const saldoInicialC = DATA_CONTABILIDAD.saldo_inicial.valor;
+    const saldoFechaC = DATA_CONTABILIDAD.saldo_inicial.fecha;
+    const mesesConSaldo = meses.filter(m => DATA_CONTABILIDAD.meses[m].saldo !== null && DATA_CONTABILIDAD.meses[m].saldo !== undefined);
+    const ultimoMes = mesesConSaldo[mesesConSaldo.length - 1];
+    const ultimoSaldo = ultimoMes !== undefined ? DATA_CONTABILIDAD.meses[ultimoMes].saldo : undefined;
+    el.innerHTML = `
+      <div class="stat">
+        <div class="stat-label">Liquidez inicio de ciclo</div>
+        <div class="stat-value num">${fmtMoney(saldoInicialC)}</div>
+        <div class="stat-sub">${saldoFechaC ? 'Al ' + saldoFechaC : 'Saldo inicial'}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Saldo actual (Contabilidad)</div>
+        <div class="stat-value ${ultimoSaldo !== undefined ? 'num' : 'muted'}" style="${ultimoSaldo !== undefined ? 'color:' + (ultimoSaldo >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${ultimoSaldo !== undefined ? fmtMoney(ultimoSaldo) : '-'}</div>
+        <div class="stat-sub">${ultimoMes !== undefined ? 'Al cierre de ' + mesLabel(ultimoMes) : 'Pendiente de datos'}</div>
+      </div>
+    `;
+  }
+
+  function renderContabilidadTable() {
+    const cats = DATA_CONTABILIDAD.categorias_orden;
+    const manuales = new Set(DATA_CONTABILIDAD.categorias_manuales);
+    const table = document.getElementById('contabilidad-table');
+    const thead = '<thead><tr><th>Mes</th><th>Ingresos</th>' +
+      cats.map(c => `<th>${CONTABILIDAD_LABELS[c] || c}</th>`).join('') +
+      '<th>Total Egresos</th><th>Neto</th><th>Saldo</th></tr></thead>';
+
+    const totales = {}; cats.forEach(c => totales[c] = 0);
+    let totalIngreso = 0, totalEgresos = 0, algunIngreso = false;
+
+    const tbodyRows = meses.map(m => {
+      const info = DATA_CONTABILIDAD.meses[m];
+      const manualSinDato = info.manual_sin_dato || {};
+      const fuentes = info.fuentes || {};
+      const cells = cats.map(c => {
+        const val = info.egresos[c];
+        const fuenteAttr = fuentes[c] ? ` title="${escHtml(fuentes[c])}"` : '';
+        const editable = EDITABLES_CONTABILIDAD.has(c) && !info.proyectado;
+        const editCls = editable ? ' cell-editable-manual' : '';
+        const editAttrs = editable ? ` data-mes="${m}" data-cat="${escHtml(c)}"` : '';
+        if (val === null || val === undefined) {
+          return `<td class="num cell-dim${editCls}"${fuenteAttr}${editAttrs}>-</td>`;
+        }
+        totales[c] += val;
+        if (manuales.has(c) && manualSinDato[c]) {
+          return `<td class="num cell-dim${editCls}"${fuenteAttr || ' title="Carga manual — todavía sin cargar en contabilidad_manual.json"'}${editAttrs}>-</td>`;
+        }
+        const viewable = val && VER_DETALLE_CONTABILIDAD.has(c) && !info.proyectado;
+        const viewCls = viewable ? ' cell-viewable' : '';
+        const viewAttrs = viewable ? ` data-ver-mes="${m}"` : '';
+        return `<td class="num ${val ? '' : 'cell-dim'}${editCls}${viewCls}"${fuenteAttr}${editAttrs}${viewAttrs}>${val ? fmt(val) : '—'}</td>`;
+      }).join('');
+      const ingreso = info.ingreso;
+      const neto = info.neto;
+      const saldo = info.saldo;
+      const totalEgresosMes = info.total_egresos;
+      const ingresoAttr = info.ingreso_fuente_texto ? ` title="${escHtml(info.ingreso_fuente_texto)}"` : '';
+      if (totalEgresosMes !== null && totalEgresosMes !== undefined) totalEgresos += totalEgresosMes;
+      if (ingreso !== null && ingreso !== undefined && !info.proyectado) { totalIngreso += ingreso; algunIngreso = true; }
+      return `<tr class="${info.proyectado ? 'projected-row' : ''}">
+        <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}</td>
+        <td class="num ${ingreso === null || ingreso === undefined ? 'cell-dim' : ''}"${ingresoAttr}>${ingreso === null || ingreso === undefined ? '-' : fmt(ingreso)}</td>
+        ${cells}
+        <td class="num total-col ${totalEgresosMes ? '' : 'cell-dim'}">${totalEgresosMes === null || totalEgresosMes === undefined ? '-' : (totalEgresosMes ? fmt(totalEgresosMes) : '—')}</td>
+        <td class="num ${neto === null || neto === undefined ? 'cell-dim' : ''}" style="${neto !== null && neto !== undefined ? 'color:' + (neto >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${neto === null || neto === undefined ? '—' : fmt(neto)}</td>
+        <td class="num total-col ${saldo === null || saldo === undefined ? 'cell-dim' : ''}">${saldo === null || saldo === undefined ? '-' : fmt(saldo)}</td>
+      </tr>`;
+    }).join('');
+
+    const mesesConSaldo = meses.filter(m => DATA_CONTABILIDAD.meses[m].saldo !== null && DATA_CONTABILIDAD.meses[m].saldo !== undefined);
+    const ultimoMes = mesesConSaldo[mesesConSaldo.length - 1];
+    const ultimoSaldo = ultimoMes !== undefined ? DATA_CONTABILIDAD.meses[ultimoMes].saldo : undefined;
+
+    const tfoot = '<tfoot><tr><td>Total (meses reales)</td>' +
+      `<td class="num">${algunIngreso ? fmt(totalIngreso) : '-'}</td>` +
+      cats.map(c => `<td class="num">${totales[c] ? fmt(totales[c]) : '—'}</td>`).join('') +
+      `<td class="num">${fmt(totalEgresos)}</td>` +
+      `<td class="num">${algunIngreso ? fmt(totalIngreso - totalEgresos) : '—'}</td>` +
+      `<td class="num">${ultimoSaldo !== undefined ? fmt(ultimoSaldo) : '-'}</td>` +
+      '</tr></tfoot>';
+
+    table.innerHTML = thead + '<tbody>' + tbodyRows + '</tbody>' + tfoot;
+  }
+  renderStatsContabilidad();
+  renderContabilidadTable();
+
+  // ---------- vista de detalle (pantalla completa, agrupada por Sub Tipo de Costo) ----------
+  const detalle = DATA.detalle || [];
+  const viewDashboard = document.getElementById('view-dashboard');
+  const viewDetail = document.getElementById('view-detail');
+
+  function odooLink(id) {
+    return `${DATA.odoo_url}/web#id=${id}&model=account.move&view_type=form`;
+  }
+
+  function showDetailView() {
+    viewDashboard.classList.add('hidden');
+    viewDetail.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  function showDashboardView() {
+    viewDetail.classList.add('hidden');
+    viewDashboard.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  document.getElementById('detail-back').addEventListener('click', showDashboardView);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !viewDetail.classList.contains('hidden')) showDashboardView();
+  });
+
+  function renderItemRow(it) {
+    return `
+      <div class="item-row">
+        <div class="item-left">
+          <div class="item-desc" title="${it.descripcion.replace(/"/g, '&quot;')}">${it.descripcion}</div>
+          <div class="item-meta">
+            <span>${it.fecha}</span>
+            <span>${it.journal || ''}</span>
+            ${it.confirmado === false ? `<span class="badge-unconfirmed">Sin confirmar</span>` : ''}
+          </div>
+        </div>
+        <div class="item-right">
+          <span class="item-amount num">${fmtMoney(it.monto)}</span>
+          <a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>
+        </div>
+      </div>`;
+  }
+
+  function openDrilldown(categoria, mes) {
+    const items = detalle.filter(it => it.categoria === categoria && (mes === null || it.mes === mes));
+    const periodo = mes ? mesLabel(mes) + ' de ' + mes.slice(0, 4) : 'Todo el ciclo ' + DATA.ciclo_fiscal;
+    openDrilldownItems(items, categoria, periodo, catColor[categoria]);
+  }
+
+  function openDrilldownItems(items, titulo, periodo, color) {
+    document.getElementById('detail-sw').style.background = color;
+    document.getElementById('detail-title').textContent = titulo;
+    document.getElementById('detail-period').textContent = periodo;
+    document.getElementById('detail-count').textContent = items.length;
+    const total = items.reduce((s, it) => s + it.monto, 0);
+    document.getElementById('detail-total').textContent = fmtMoney(total);
+
+    const groupsEl = document.getElementById('detail-groups');
+    if (!items.length) {
+      groupsEl.innerHTML = '<div class="empty-state">No hay asientos en este recorte.</div>';
+    } else {
+      const porSub = new Map();
+      items.forEach(it => {
+        const key = it.sub_categoria || '(Sin sub-categoría)';
+        if (!porSub.has(key)) porSub.set(key, []);
+        porSub.get(key).push(it);
+      });
+
+      const grupos = [...porSub.entries()].sort((a, b) =>
+        b[1].reduce((s, it) => s + it.monto, 0) - a[1].reduce((s, it) => s + it.monto, 0)
+      );
+
+      groupsEl.innerHTML = grupos.map(([sub, subItems]) => {
+        const subTotal = subItems.reduce((s, it) => s + it.monto, 0);
+        const filas = [...subItems].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRow).join('');
+        return `<div class="group">
+          <div class="group-head">
+            <span>${sub}<span class="g-count">${subItems.length} asiento(s)</span></span>
+            <span class="num">${fmtMoney(subTotal)}</span>
+          </div>
+          <div class="group-items">${filas}</div>
+        </div>`;
+      }).join('');
+    }
+
+    showDetailView();
+  }
+
+  // ---------- desglose de gastos proyectados (carga manual, vía DB del artifact) ----------
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  let db = true; // backend propio (Flask + SQLite), siempre disponible
+  const dbInit = Promise.resolve();
+
+  async function cargarManual(mes, categoria) {
+    try {
+      const r = await fetch(`/api/desglose_proyectado?mes=${encodeURIComponent(mes)}&categoria=${encodeURIComponent(categoria)}`);
+      return r.ok ? await r.json() : [];
+    } catch (e) { return []; }
+  }
+
+  function renderItemRowManual(it) {
+    return `
+      <div class="item-row">
+        <div class="item-left">
+          <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
+          <div class="item-meta"><span>Gasto proyectado</span></div>
+        </div>
+        <div class="item-right">
+          <span class="item-amount num">${fmtMoney(Number(it.monto) || 0)}</span>
+          <button type="button" class="item-delete" data-id="${escHtml(it.id)}" title="Eliminar">&times;</button>
+        </div>
+      </div>`;
+  }
+
+  async function openDrilldownProyectado(categoria, mes) {
+    const info = DATA.meses[mes];
+    const totalCelda = info.categorias[categoria] || 0;
+    const realItems = detalle.filter(it => it.categoria === categoria && it.mes === mes);
+    const fijado = estaFijadoPorComprometido(mes, categoria);
+    const periodo = mesLabel(mes) + ' de ' + mes.slice(0, 4) + (mes === hoyMes ? ' — mes en curso' : ' — proyectado');
+
+    document.getElementById('detail-sw').style.background = catColor[categoria];
+    document.getElementById('detail-title').textContent = categoria;
+    document.getElementById('detail-period').textContent = periodo;
+    document.getElementById('detail-count').textContent = '';
+    document.getElementById('detail-total').textContent = fmtMoney(totalCelda);
+    document.getElementById('detail-groups').innerHTML = '<div class="empty-state">Cargando desglose…</div>';
+    showDetailView();
+
+    const manualItems = await cargarManual(mes, categoria);
+    pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijado);
+  }
+
+  function pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido) {
+    const sumReal = realItems.reduce((s, it) => s + it.monto, 0);
+    const sumManual = manualItems.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    const totalMostrado = fijadoPorComprometido ? totalCelda : sumReal + sumManual;
+    document.getElementById('detail-total').textContent = fmtMoney(totalMostrado);
+
+    const grupoReal = realItems.length ? `
+      <div class="group">
+        <div class="group-head"><span>Ya confirmado en Odoo<span class="g-count">${realItems.length} asiento(s)</span></span><span class="num">${fmtMoney(sumReal)}</span></div>
+        <div class="group-items">${[...realItems].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRow).join('')}</div>
+      </div>` : '';
+
+    const filasManual = manualItems.length
+      ? manualItems.map(renderItemRowManual).join('')
+      : '<div class="empty-state" style="padding:18px 10px;">Todavía no cargaste ningún gasto puntual acá.</div>';
+
+    const tituloManual = fijadoPorComprometido ? 'Gastos proyectados' : 'Gastos proyectados — se suman al total del mes';
+    const grupoManual = `
+      <div class="group">
+        <div class="group-head"><span>${tituloManual}<span class="g-count">${manualItems.length} ítem(s)</span></span><span class="num">${fmtMoney(sumManual)}</span></div>
+        <div class="group-items">${filasManual}</div>
+        <div class="add-item-form">
+          <input type="text" id="add-item-desc" placeholder="Descripción del gasto">
+          <input type="number" id="add-item-monto" placeholder="Monto" step="1">
+          <button type="button" id="add-item-btn">Agregar</button>
+        </div>
+        ${db ? '' : '<div class="db-note">No se pudo conectar con el almacenamiento del tablero — por ahora esta sección queda de solo lectura.</div>'}
+      </div>`;
+
+    const grupoResto = fijadoPorComprometido ? `
+      <div class="group">
+        <div class="item-row" style="color:var(--ink-muted); font-style:italic;">
+          <div class="item-left"><div class="item-desc">Monto ya fijado por salida_proyectada.json (cuota comprometida) — lo cargado acá es solo para referencia, no se suma de nuevo</div></div>
+          <div class="item-right"><span class="item-amount num">${fmtMoney(totalCelda)}</span></div>
+        </div>
+      </div>` : '';
+
+    const groupsEl = document.getElementById('detail-groups');
+    groupsEl.innerHTML = grupoReal + grupoManual + grupoResto;
+    document.getElementById('detail-count').textContent = realItems.length + manualItems.length;
+
+    if (db) {
+      document.getElementById('add-item-btn').addEventListener('click', async () => {
+        const descInput = document.getElementById('add-item-desc');
+        const montoInput = document.getElementById('add-item-monto');
+        const descripcion = descInput.value.trim();
+        const monto = Number(montoInput.value);
+        if (!descripcion || !monto) return;
+        try {
+          await fetch('/api/desglose_proyectado', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mes, categoria, descripcion, monto})});
+          const nuevosItems = await cargarManual(mes, categoria);
+          pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido);
+          if (window.actualizarCacheDesglose) window.actualizarCacheDesglose(mes, categoria, nuevosItems);
+          await aplicarGastoProyectado(mes, categoria);
+        } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
+      });
+      groupsEl.querySelectorAll('.item-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await fetch('/api/desglose_proyectado/' + btn.dataset.id, {method:'DELETE'});
+            const nuevosItems = await cargarManual(mes, categoria);
+            pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido);
+            if (window.actualizarCacheDesglose) window.actualizarCacheDesglose(mes, categoria, nuevosItems);
+            await aplicarGastoProyectado(mes, categoria);
+          } catch (e) { alert('No se pudo eliminar: ' + (e.message || e.code || 'error')); }
+        });
+      });
+    }
+  }
+
+  // Al cargar la página: aplicar los gastos proyectados que ya estaban guardados
+  // (de una sesión/dispositivo anterior) a cada mes proyectado y al mes en
+  // curso, sin esperar a que el usuario abra cada celda. Progressive
+  // enhancement: el tablero ya se ve con los datos reales de Odoo; esto solo
+  // corrige el total una vez que confirma qué hay cargado a mano. Usa la
+  // misma caché del tooltip (un solo fetch de toda la colección) en vez de
+  // una consulta por cada combinación de mes y categoría.
+  (async () => {
+    if (window.cargarCacheDesglose) await window.cargarCacheDesglose();
+    if (!window.sumDesglose) return;
+    let huboCambios = false;
+    meses.forEach(m => {
+      const info = DATA.meses[m];
+      if (!(info.proyectado || m === hoyMes)) return;
+      let cambioEsteMes = false;
+      CATEGORIAS.forEach(cat => {
+        if (estaFijadoPorComprometido(m, cat)) return;
+        const sumManual = window.sumDesglose(m, cat);
+        if (!sumManual) return;
+        info.categorias[cat] = (categoriasBaseTodos[m][cat] || 0) + sumManual;
+        cambioEsteMes = true;
+        if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(m, cat);
+      });
+      if (cambioEsteMes) {
+        info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
+        if (info.ingreso !== null && info.ingreso !== undefined) info.neto = info.ingreso - info.salida;
+        huboCambios = true;
+      }
+    });
+    if (huboCambios) {
+      recalcularSaldos();
+      renderChart();
+      renderTable();
+    }
+  })();
+
+  // ---------- Contabilidad: Gastos / Otros Gastos, carga directa en el tablero (vía DB del Artifact) ----------
+  async function cargarManualContabilidad(mes, categoria) {
+    try {
+      const r = await fetch(`/api/contabilidad_manual_items?mes=${encodeURIComponent(mes)}&categoria=${encodeURIComponent(categoria)}`);
+      return r.ok ? await r.json() : [];
+    } catch (e) { return []; }
+  }
+
+  function aplicarManualContabilidadDatos(mes, categoria, items) {
+    const info = DATA_CONTABILIDAD.meses[mes];
+    if (!info) return;
+    const suma = items.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    info.egresos[categoria] = suma;
+    info.manual_sin_dato = info.manual_sin_dato || {};
+    info.manual_sin_dato[categoria] = items.length === 0;
+    info.total_egresos = DATA_CONTABILIDAD.categorias_orden.reduce((s, c) => s + (info.egresos[c] || 0), 0);
+    info.neto = (info.ingreso !== null && info.ingreso !== undefined) ? info.ingreso - info.total_egresos : null;
+  }
+
+  function recalcularSaldosContabilidad() {
+    let saldo = DATA_CONTABILIDAD.saldo_inicial.valor;
+    let disponible = true;
+    meses.forEach(m => {
+      const info = DATA_CONTABILIDAD.meses[m];
+      if (info.neto === null || info.neto === undefined) disponible = false;
+      if (disponible) { saldo += info.neto; info.saldo = saldo; }
+      else { info.saldo = null; }
+    });
+  }
+
+  function aplicarManualContabilidad(mes, categoria, items) {
+    aplicarManualContabilidadDatos(mes, categoria, items);
+    recalcularSaldosContabilidad();
+    renderStatsContabilidad();
+    renderContabilidadTable();
+  }
+
+  function renderItemRowContabilidad(it) {
+    return `
+      <div class="item-row">
+        <div class="item-left">
+          <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
+          <div class="item-meta"><span>Carga manual</span></div>
+        </div>
+        <div class="item-right">
+          <span class="item-amount num">${fmtMoney(Number(it.monto) || 0)}</span>
+          <button type="button" class="item-delete" data-id="${escHtml(it.id)}" title="Eliminar">&times;</button>
+        </div>
+      </div>`;
+  }
+
+  function pintarContabilidadManual(categoria, mes, items) {
+    const suma = items.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    document.getElementById('detail-total').textContent = fmtMoney(suma);
+    document.getElementById('detail-count').textContent = items.length;
+
+    const filas = items.length
+      ? items.map(renderItemRowContabilidad).join('')
+      : '<div class="empty-state" style="padding:18px 10px;">Todavía no cargaste nada acá.</div>';
+
+    const grupo = `
+      <div class="group">
+        <div class="group-head"><span>Carga manual<span class="g-count">${items.length} ítem(s)</span></span><span class="num">${fmtMoney(suma)}</span></div>
+        <div class="group-items">${filas}</div>
+        <div class="add-item-form">
+          <input type="text" id="add-item-desc" placeholder="Descripción">
+          <input type="number" id="add-item-monto" placeholder="Monto" step="1">
+          <button type="button" id="add-item-btn">Agregar</button>
+        </div>
+        ${db ? '' : '<div class="db-note">No se pudo conectar con el almacenamiento del tablero — por ahora esta sección queda de solo lectura.</div>'}
+      </div>`;
+
+    const groupsEl = document.getElementById('detail-groups');
+    groupsEl.innerHTML = grupo;
+
+    if (db) {
+      document.getElementById('add-item-btn').addEventListener('click', async () => {
+        const descInput = document.getElementById('add-item-desc');
+        const montoInput = document.getElementById('add-item-monto');
+        const descripcion = descInput.value.trim();
+        const monto = Number(montoInput.value);
+        if (!descripcion || !monto) return;
+        try {
+          await fetch('/api/contabilidad_manual_items', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mes, categoria, descripcion, monto})});
+          const nuevosItems = await cargarManualContabilidad(mes, categoria);
+          pintarContabilidadManual(categoria, mes, nuevosItems);
+          aplicarManualContabilidad(mes, categoria, nuevosItems);
+        } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
+      });
+      groupsEl.querySelectorAll('.item-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await fetch('/api/contabilidad_manual_items/' + btn.dataset.id, {method:'DELETE'});
+            const nuevosItems = await cargarManualContabilidad(mes, categoria);
+            pintarContabilidadManual(categoria, mes, nuevosItems);
+            aplicarManualContabilidad(mes, categoria, nuevosItems);
+          } catch (e) { alert('No se pudo eliminar: ' + (e.message || e.code || 'error')); }
+        });
+      });
+    }
+  }
+
+  async function abrirEditorContabilidad(categoria, mes) {
+    const info = DATA_CONTABILIDAD.meses[mes];
+    if (!info || info.proyectado) return;
+    const totalCelda = info.egresos[categoria] || 0;
+    document.getElementById('detail-sw').style.background = 'var(--ink-soft)';
+    document.getElementById('detail-title').textContent = CONTABILIDAD_LABELS[categoria] || categoria;
+    document.getElementById('detail-period').textContent = mesLabel(mes) + ' de ' + mes.slice(0, 4);
+    document.getElementById('detail-count').textContent = '';
+    document.getElementById('detail-total').textContent = fmtMoney(totalCelda);
+    document.getElementById('detail-groups').innerHTML = '<div class="empty-state">Cargando…</div>';
+    showDetailView();
+    const items = await cargarManualContabilidad(mes, categoria);
+    pintarContabilidadManual(categoria, mes, items);
+  }
+
+  document.getElementById('contabilidad-table').addEventListener('click', (ev) => {
+    const tdEditable = ev.target.closest('td[data-cat]');
+    if (tdEditable) { abrirEditorContabilidad(tdEditable.dataset.cat, tdEditable.dataset.mes); return; }
+    const tdVer = ev.target.closest('td[data-ver-mes]');
+    if (tdVer) { abrirDetalleOtrosGastos(tdVer.dataset.verMes); return; }
+  });
+
+  function renderItemRowOtrosGastos(it) {
+    return `
+      <div class="item-row">
+        <div class="item-left">
+          <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
+          <div class="item-meta">
+            <span>${it.fecha}</span>
+            <span>USD ${fmt(it.usd)}</span>
+            ${it.confirmado === false ? `<span class="badge-unconfirmed">Sin confirmar</span>` : ''}
+          </div>
+        </div>
+        <div class="item-right">
+          <span class="item-amount num">${fmtMoney(it.monto)}</span>
+          <a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>
+        </div>
+      </div>`;
+  }
+
+  function abrirDetalleOtrosGastos(mes) {
+    const info = DATA_CONTABILIDAD.meses[mes];
+    if (!info) return;
+    const items = (DATA_CONTABILIDAD.detalle_otros_gastos || []).filter(it => it.mes === mes);
+    const total = info.egresos['Otros Gastos'] || 0;
+    document.getElementById('detail-sw').style.background = 'var(--ink-soft)';
+    document.getElementById('detail-title').textContent = 'Otros Gastos';
+    document.getElementById('detail-period').textContent = mesLabel(mes) + ' de ' + mes.slice(0, 4);
+    document.getElementById('detail-count').textContent = items.length;
+    document.getElementById('detail-total').textContent = fmtMoney(total);
+    const filas = items.length
+      ? [...items].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRowOtrosGastos).join('')
+      : '<div class="empty-state">No hay facturas en USD este mes.</div>';
+    document.getElementById('detail-groups').innerHTML = `
+      <div class="group">
+        <div class="group-head"><span>Facturas en USD (diario "Purchases")<span class="g-count">${items.length} factura(s)</span></span><span class="num">${fmtMoney(total)}</span></div>
+        <div class="group-items">${filas}</div>
+      </div>`;
+    showDetailView();
+  }
+
+  // Al cargar la página: traer lo ya guardado en la base del Artifact para
+  // Gastos/Otros Gastos y aplicarlo antes de que el usuario abra ninguna
+  // celda (progressive enhancement, igual que con los gastos proyectados
+  // de "Flujo de Dinero").
+  (async () => {
+    await dbInit;
+    if (!db) return;
+    let huboCambios = false;
+    for (const categoria of EDITABLES_CONTABILIDAD) {
+      let items = [];
+      try {
+        const r = await fetch('/api/contabilidad_manual_items?categoria=' + encodeURIComponent(categoria));
+        items = r.ok ? await r.json() : [];
+      } catch (e) { continue; }
+      const porMes = {};
+      items.forEach(it => { (porMes[it.mes] = porMes[it.mes] || []).push(it); });
+      Object.keys(porMes).forEach(m => {
+        const info = DATA_CONTABILIDAD.meses[m];
+        if (!info || info.proyectado) return;
+        aplicarManualContabilidadDatos(m, categoria, porMes[m]);
+        huboCambios = true;
+      });
+    }
+    if (huboCambios) {
+      recalcularSaldosContabilidad();
+      renderStatsContabilidad();
+      renderContabilidadTable();
+    }
+  })();
+</script>
+  {% endif %}
+
+</body>
+</html>

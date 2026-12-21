@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+datos_tablero.json
+datos_contabilidad.json
+data/
+venv/
+.env
+*.log
+config.local.json

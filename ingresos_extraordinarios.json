@@ -1,0 +1,6 @@
+{
+  "_nota": "Entradas de dinero puntuales / extraordinarias que NO son parte del ingreso operativo normal del mes: créditos/préstamos otorgados a la empresa, aportes de socios, venta de un bien de uso, etc. Cada entrada se suma al ingreso del mes de su fecha. Agregar objetos a la lista 'entradas' con este formato: {\"fecha\": \"YYYY-MM-DD\", \"descripcion\": \"texto\", \"monto\": 0}.",
+  "entradas": [
+    {"fecha": "2026-11-25", "descripcion": "CREDITO BP", "monto": 25000000}
+  ]
+}

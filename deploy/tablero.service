@@ -1,0 +1,15 @@
+[Unit]
+Description=Tablero de flujo de caja (AllTrack) -- app Flask/waitress
+After=network.target
+
+[Service]
+Type=simple
+User=alltrack
+WorkingDirectory=/home/alltrack/odoo/tablero
+EnvironmentFile=/home/alltrack/odoo/tablero/.env
+ExecStart=/home/alltrack/odoo/tablero/venv/bin/python wsgi.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

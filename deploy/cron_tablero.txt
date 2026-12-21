@@ -1,0 +1,7 @@
+# Instalar con: crontab -e (usuario alltrack, server 136.80.75.170)
+# Corre los dos scripts de sync en secuencia (contabilidad.py depende del
+# snapshot que escribe tablero_flujo_caja.py) cada 2hs en horario laboral
+# (8 a 20hs, lunes a viernes). Mismo patrón que los otros proyectos ya
+# migrados: cd a la carpeta, venv propio, log a logs/cron.log.
+
+0 8-20/2 * * 1-5 cd /home/alltrack/odoo/tablero && venv/bin/python tablero_flujo_caja.py >> logs/cron.log 2>&1 && venv/bin/python contabilidad.py >> logs/cron.log 2>&1

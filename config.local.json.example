@@ -1,0 +1,6 @@
+{
+  "odoo_url": "http://136.112.193.250:8069",
+  "odoo_db": "Alltrack",
+  "odoo_username": "leandro.velasco@alltrack.com.ar",
+  "_note": "Copiar a config.local.json (gitignored) en cada máquina/servidor. Sin API key acá a propósito -- se toma de la variable de entorno ODOO_API_KEY."
+}

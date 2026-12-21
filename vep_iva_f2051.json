@@ -1,0 +1,5 @@
+{
+  "_nota": "VEP IVA tomado del F.2051 (DJ IVA Simple) de cada periodo -- carpeta Drive de AFIP/ARCA (https://drive.google.com/drive/u/0/folders/10iaNDDdia2wyE7p0tnQ1eN-4_hUQ2ebI). Clave 'YYYY-MM' (el periodo de la DDJJ, no la fecha de presentacion/pago) -> 'Saldo de impuesto a favor de ARCA' (ultima linea del formulario, neto de retenciones/percepciones/pagos a cuenta). Si un mes tiene entrada aca, pisa el valor que contabilidad.py calcularia del diario Impuestos de Odoo -- esta es la fuente mas confiable. Un mes sin entrada sigue saliendo de Odoo como antes.",
+  "2026-09": 5246899.44,
+  "2026-10": 9446005.61
+}

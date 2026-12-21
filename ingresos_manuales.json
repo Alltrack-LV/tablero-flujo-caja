@@ -1,0 +1,9 @@
+{
+  "_nota": "Entrada de dinero mensual, a mano, hasta que se conecte el sistema de gestión real. Clave YYYY-MM, valor monto total del mes. Un mes ausente se muestra en el tablero como 'sin dato', no como 0.",
+  "ingresos": {
+    "2026-09": 136809864,
+    "2026-10": 126009305,
+    "2026-11": 125812415.31,
+    "2026-12": 125212434.94
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "_nota": "Salida proyectada para los meses FUTUROS del ciclo (posteriores al mes actual), categoría por categoría. Cualquier entrada acá PISA el promedio simulado (últimos 3 meses reales) para esa combinación mes+categoría -- sirve tanto para gastos ya comprometidos (ej. una cuota de préstamo ya pactada) como para corregir a mano un valor simulado que no te convence. Formato: lista de {\"mes\": \"YYYY-MM\", \"categoria\": \"...\", \"descripcion\": \"...\", \"monto\": 0}. Categorías válidas: Costo Directo, Costos Operativos, Sueldos, Proyectos, Bienes de Uso, Impuestos, Costos Financieros, Costos Extraordinarios.",
+  "entradas": [
+    {"mes": "2026-12", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/12/2026)", "monto": 4061452.65},
+    {"mes": "2027-01", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/01/2027)", "monto": 4043951.20},
+    {"mes": "2027-02", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/02/2027)", "monto": 3983668.36},
+    {"mes": "2027-03", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/03/2027)", "monto": 3863102.68},
+    {"mes": "2027-04", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/04/2027)", "monto": 3769761.49},
+    {"mes": "2027-05", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/05/2027)", "monto": 3742537.01},
+    {"mes": "2027-06", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/06/2027)", "monto": 3653085.03},
+    {"mes": "2027-07", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/07/2027)", "monto": 3621971.33},
+    {"mes": "2027-08", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Ministerio Produccion - Oficinas (vto 25/08/2027)", "monto": 3561688.49},
+
+    {"mes": "2026-12", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 24/12/2026)", "monto": 4411846.56},
+    {"mes": "2027-01", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 25/01/2027)", "monto": 4411846.56},
+    {"mes": "2027-02", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 25/02/2027)", "monto": 4411846.56},
+    {"mes": "2027-03", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 25/03/2027)", "monto": 4411846.56},
+    {"mes": "2027-04", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 25/04/2027)", "monto": 4411846.56},
+    {"mes": "2027-05", "categoria": "Costos Financieros", "descripcion": "Cuota Prestamo Banco Pampa (vto 25/05/2027)", "monto": 4411846.56},
+
+    {"mes": "2026-12", "categoria": "Costos Financieros", "descripcion": "Cuota 1/18 Credito Prendario (vto 05/12/2026)", "monto": 1111111.11},
+    {"mes": "2027-01", "categoria": "Costos Financieros", "descripcion": "Cuota 2/18 Credito Prendario (vto 05/01/2027)", "monto": 1111111.11},
+    {"mes": "2027-02", "categoria": "Costos Financieros", "descripcion": "Cuota 3/18 Credito Prendario (vto 05/02/2027)", "monto": 1111111.11},
+    {"mes": "2027-03", "categoria": "Costos Financieros", "descripcion": "Cuota 4/18 Credito Prendario (vto 05/03/2027)", "monto": 1111111.11},
+    {"mes": "2027-04", "categoria": "Costos Financieros", "descripcion": "Cuota 5/18 Credito Prendario (vto 05/04/2027)", "monto": 1111111.11},
+    {"mes": "2027-05", "categoria": "Costos Financieros", "descripcion": "Cuota 6/18 Credito Prendario (vto 05/05/2027)", "monto": 1111111.11},
+    {"mes": "2027-06", "categoria": "Costos Financieros", "descripcion": "Cuota 7/18 Credito Prendario (vto 05/06/2027)", "monto": 1111111.11},
+    {"mes": "2027-07", "categoria": "Costos Financieros", "descripcion": "Cuota 8/18 Credito Prendario (vto 05/07/2027)", "monto": 1111111.11},
+    {"mes": "2027-08", "categoria": "Costos Financieros", "descripcion": "Cuota 9/18 Credito Prendario (vto 05/08/2027)", "monto": 1111111.11},
+
+    {"mes": "2027-09", "categoria": "Costos Financieros", "descripcion": "Cuota 10/18 Credito Prendario (vto 05/09/2027) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2027-10", "categoria": "Costos Financieros", "descripcion": "Cuota 11/18 Credito Prendario (vto 05/10/2027) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2027-11", "categoria": "Costos Financieros", "descripcion": "Cuota 12/18 Credito Prendario (vto 05/11/2027) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2027-12", "categoria": "Costos Financieros", "descripcion": "Cuota 13/18 Credito Prendario (vto 05/12/2027) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2028-01", "categoria": "Costos Financieros", "descripcion": "Cuota 14/18 Credito Prendario (vto 05/01/2028) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2028-02", "categoria": "Costos Financieros", "descripcion": "Cuota 15/18 Credito Prendario (vto 05/02/2028) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2028-03", "categoria": "Costos Financieros", "descripcion": "Cuota 16/18 Credito Prendario (vto 05/03/2028) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2028-04", "categoria": "Costos Financieros", "descripcion": "Cuota 17/18 Credito Prendario (vto 05/04/2028) -- ciclo 2027-2028", "monto": 1111111.11},
+    {"mes": "2028-05", "categoria": "Costos Financieros", "descripcion": "Cuota 18/18 Credito Prendario (vto 05/05/2028) -- ciclo 2027-2028", "monto": 1111111.14}
+  ]
+}
