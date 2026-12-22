@@ -532,26 +532,68 @@ completo de Sub Tipo Costo (75 opciones a esa fecha) no se duplica aquí —
 consultarlo por RPC (`x_costo_sub_categoria`, campo
 `x_studio_categoria_de_sub_categoria`) si se necesita el detalle fino.
 
-## Cómo correrlo
+## Migración a app web propia + SQLite (2026-12-22)
+
+El tablero dejó de ser "script a mano + Artifact de Claude reconstruido
+por sesión". Ahora es una app Flask propia, en producción en
+**https://tablero.alltrack.com.ar** (servidor `136.80.75.170`, el mismo de
+`C:\Proyectos\MIGRACION_SERVIDOR.md`), con login y botones reales para lo
+que antes era "pedirle a Claude que edite el JSON a mano".
+
+- **Persistencia:** todos los JSON de carga manual (`ingresos_manuales.json`,
+  `ingresos_extraordinarios.json`, `saldo_inicial.json`,
+  `salida_proyectada.json`, `contabilidad_manual.json`,
+  `retenciones_f2051.json`, `vep_iva_f2051.json`) pasaron a tablas SQLite
+  (`db.py`, archivo `data/tablero.db`, gitignored). Los JSON originales
+  quedan en el repo como referencia histórica pero **ya no los lee ningún
+  script** — la lógica de negocio de `tablero_flujo_caja.py`/`contabilidad.py`
+  no cambió, solo la capa de persistencia. `datos_tablero.json`/
+  `datos_contabilidad.json` tampoco se escriben más: el resultado de cada
+  corrida se guarda como snapshot en la tabla `snapshots`.
+- **App web (`app.py`):** sirve el dashboard (`templates/dashboard.html`,
+  portado 1:1 del Artifact que existía hasta esa fecha) leyendo los
+  snapshots, con login propio (bloqueo tras 5 intentos fallidos), botón
+  "Recalcular ahora" (corre los dos scripts bajo demanda) y formularios
+  reales para toda la carga manual. Las dos colecciones que antes vivían en
+  la DB del Artifact (`desglose_proyectado`, `contabilidad_manual_items`)
+  ahora son tablas propias (`desglose_proyectado_items`,
+  `contabilidad_manual_items`), servidas por una API chica (`/api/...`).
+- **Server:** `systemd` (`tablero.service`, Flask+waitress en
+  `127.0.0.1:8000`) + `nginx` + certificado real de Let's Encrypt
+  (`certbot --nginx`, autorenovable) + `ufw` (solo 22/80/443 abiertos). Cron
+  propio cada 2hs en horario laboral (lun-vie 8-20hs) corriendo los dos
+  scripts en secuencia. Repo: `Alltrack-LV/tablero-flujo-caja` (antes este
+  proyecto no tenía repo git). Detalle completo del deploy en `DEPLOY.md`.
+- El Artifact de Claude que existía hasta esta migración queda tal cual,
+  sin borrar, pero **deja de ser la fuente oficial** — el tablero real está
+  en el link de arriba.
+
+## Cómo correrlo (local, para desarrollo)
 
 ```
 cd C:\Proyectos\odoo\tablero
 python tablero_flujo_caja.py
+python contabilidad.py
 ```
 
 Necesita la variable de entorno `ODOO_API_KEY`. Si no está seteada, reusa
 automáticamente la key que ya existe en `../impuestos/config.local.json`
 (misma cuenta, `leandro.velasco@alltrack.com.ar` — ver nota de seguridad
-sobre esa key en `../impuestos/ESTADO_PROYECTO.md`).
+sobre esa key en `../impuestos/ESTADO_PROYECTO.md`). En el servidor de
+producción la variable viene de `.env` (ver `DEPLOY.md`), no de ese archivo
+vecino (no existe ahí).
 
 `--ciclo 2025-2026` fuerza un ciclo fiscal distinto al vigente (debug/
-histórico). Después de correrlo, pedirle a Claude que regenere el
-dashboard con los datos nuevos de `datos_tablero.json`.
+histórico). El resultado queda en la tabla `snapshots` de
+`data/tablero.db` — para verlo, levantar la app local
+(`venv/bin/python wsgi.py` o `flask --app app run`) o mirar directo en
+producción después de "Recalcular ahora".
 
 ## Para actualizar el ingreso mensual
 
-Editar `ingresos_manuales.json`, agregar/actualizar la clave del mes
-(`"2026-09": 123456789`), y volver a correr el script.
+Desde el 2026-12-22: formulario "Carga manual — Ingreso mensual y saldo
+inicial" en el tablero (pestaña "Flujo de Dinero"), no más editar JSON a
+mano.
 
 ### Asientos sin confirmar (cambio 2026-11-26, más tarde)
 
@@ -732,8 +774,10 @@ corregidos antes de seguir con cualquier otro cambio de esta sesión.
 - [ ] Revisar y publicar los asientos en borrador (siguen entrando al
   tablero, pero quedan señalados como "sin confirmar" hasta que se
   publiquen en Odoo).
-- [ ] Evaluar si conviene que el script corra solo (cron/tarea
-  programada) en vez de a pedido.
+- [x] ~~Evaluar si conviene que el script corra solo (cron/tarea
+  programada) en vez de a pedido~~ — implementado 2026-12-22, ver
+  "Migración a app web propia + SQLite" más arriba (cron cada 2hs en
+  horario laboral + botón "Recalcular ahora").
 - [ ] Con fecha de factura (no de pago), una factura del ciclo anterior
   pagada dentro del ciclo vigente queda afuera del tablero (correcto según
   lo pedido, pero vale tenerlo presente si en algún momento se quiere ver
