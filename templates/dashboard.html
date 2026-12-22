@@ -867,6 +867,27 @@
     </div>
   </section>
 
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Salida por mes, discriminada por tipo de costo</div>
+      <div class="card-note">Hacé clic en un tramo real o en la leyenda para ver el detalle · las barras rayadas (*) son meses proyectados, no reales</div>
+    </div>
+    <div class="chart-area" id="chart"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">Detalle mes a mes</div>
+      <div class="card-note">Los 12 meses del ciclo fiscal · montos en ARS · en los meses ya cerrados, clic en una celda con valor para ver las facturas · los meses proyectados y el mes en curso se cargan desde "Simulación de escenarios", más abajo</div>
+    </div>
+    <div class="table-scroll">
+      <table id="detail-table"></table>
+    </div>
+    <div class="extra-howto">* = mes proyectado (todavía no pasó) — no es un dato real de Odoo, ver nota de "Proyección" más abajo. <span class="legend-swatch-inline cell-colocado-swatch"></span> fondo resaltado = valor que <b>no es un promedio puro</b>: cuota comprometida, ingreso estimado, o un pago/cheque real ya confirmado en Odoo (ej. un echeq con fecha de vto. futura) sumado sobre el promedio — el resto de las celdas en cursiva sí son promedio puro, sin ningún dato real adentro.</div>
+  </section>
+
   <section class="card">
     <div class="card-head">
       <div class="card-title">Carga manual — Ingreso mensual y saldo inicial</div>
@@ -945,27 +966,6 @@
       {% endif %}
     </div>
   </section>
-
-  <section class="card">
-    <div class="card-head">
-      <div class="card-title">Salida por mes, discriminada por tipo de costo</div>
-      <div class="card-note">Hacé clic en un tramo real o en la leyenda para ver el detalle · las barras rayadas (*) son meses proyectados, no reales</div>
-    </div>
-    <div class="chart-area" id="chart"></div>
-    <div class="legend" id="legend"></div>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <div class="card-title">Detalle mes a mes</div>
-      <div class="card-note">Los 12 meses del ciclo fiscal · montos en ARS · en los meses ya cerrados, clic en una celda con valor para ver las facturas · los meses proyectados y el mes en curso se cargan desde "Simulación de escenarios", más abajo</div>
-    </div>
-    <div class="table-scroll">
-      <table id="detail-table"></table>
-    </div>
-    <div class="extra-howto">* = mes proyectado (todavía no pasó) — no es un dato real de Odoo, ver nota de "Proyección" más abajo. <span class="legend-swatch-inline cell-colocado-swatch"></span> fondo resaltado = valor que <b>no es un promedio puro</b>: cuota comprometida, ingreso estimado, o un pago/cheque real ya confirmado en Odoo (ej. un echeq con fecha de vto. futura) sumado sobre el promedio — el resto de las celdas en cursiva sí son promedio puro, sin ningún dato real adentro.</div>
-  </section>
-
   <section class="card">
     <div class="card-head">
       <div class="card-title">Simulación de escenarios</div>
