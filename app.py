@@ -13,6 +13,7 @@ cron automático.
 Variables de entorno requeridas:
     TABLERO_SECRET_KEY   -- clave para firmar la cookie de sesión de Flask.
 """
+import calendar
 import functools
 import os
 import subprocess
@@ -90,9 +91,16 @@ def dashboard():
 
     saldo_inicial_valor, saldo_inicial_fecha = db.cargar_saldo_inicial(ciclo)
 
+    fecha_desde = tfc.inicio_de_ciclo(ciclo)
+    ultimo_mes = tfc.meses_del_ciclo(fecha_desde)[-1]
+    anio_fin, mes_fin = int(ultimo_mes[:4]), int(ultimo_mes[5:7])
+    fecha_hasta = f"{anio_fin:04d}-{mes_fin:02d}-{calendar.monthrange(anio_fin, mes_fin)[1]:02d}"
+
     return render_template(
         "dashboard.html",
         ciclo=ciclo,
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
         datos_flujo=datos_flujo,
         datos_contabilidad=datos_contabilidad,
         sin_datos=datos_flujo is None or datos_contabilidad is None,
