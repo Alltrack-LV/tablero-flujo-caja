@@ -562,6 +562,33 @@
   /* ---------- detail view (pantalla completa, no popup) ---------- */
   .hidden { display: none !important; }
 
+  /* ---------- detalle como popup, no pantalla nueva ---------- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0,0,0,0.55);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 5vh 20px;
+    overflow-y: auto;
+  }
+  .modal-panel {
+    background: var(--page);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    width: 100%;
+    max-width: 1100px;
+    margin: auto;
+    padding: 28px clamp(20px, 4vw, 44px) 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  body.modal-open { overflow: hidden; }
+
   .back-btn {
     display: inline-flex;
     align-items: center;
@@ -1112,21 +1139,23 @@
 
 </div>
 
-<div class="wrap hidden" id="view-detail">
-  <button class="back-btn" id="detail-back">&larr; Volver al tablero</button>
+<div class="modal-overlay hidden" id="view-detail">
+  <div class="modal-panel">
+    <button class="back-btn" id="detail-back">&larr; Volver al tablero</button>
 
-  <div class="detail-header">
-    <div class="detail-title-group">
-      <div class="detail-cat"><span class="sw" id="detail-sw"></span><span id="detail-title"></span></div>
-      <div class="detail-period" id="detail-period"></div>
+    <div class="detail-header">
+      <div class="detail-title-group">
+        <div class="detail-cat"><span class="sw" id="detail-sw"></span><span id="detail-title"></span></div>
+        <div class="detail-period" id="detail-period"></div>
+      </div>
+      <div class="detail-totals">
+        <div><span class="t-label">Asientos</span><span class="t-value num" id="detail-count"></span></div>
+        <div><span class="t-label">Total</span><span class="t-value num" id="detail-total"></span></div>
+      </div>
     </div>
-    <div class="detail-totals">
-      <div><span class="t-label">Asientos</span><span class="t-value num" id="detail-count"></span></div>
-      <div><span class="t-label">Total</span><span class="t-value num" id="detail-total"></span></div>
-    </div>
+
+    <div class="detail-groups" id="detail-groups"></div>
   </div>
-
-  <div class="detail-groups" id="detail-groups"></div>
 </div>
 
 <div class="tooltip" id="tooltip"></div>
@@ -1867,9 +1896,8 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   renderStatsContabilidad();
   renderContabilidadTable();
 
-  // ---------- vista de detalle (pantalla completa, agrupada por Sub Tipo de Costo) ----------
+  // ---------- vista de detalle (popup, agrupada por Sub Tipo de Costo) ----------
   const detalle = DATA.detalle || [];
-  const viewDashboard = document.getElementById('view-dashboard');
   const viewDetail = document.getElementById('view-detail');
 
   function odooLink(id) {
@@ -1877,18 +1905,20 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   }
 
   function showDetailView() {
-    viewDashboard.classList.add('hidden');
     viewDetail.classList.remove('hidden');
-    window.scrollTo(0, 0);
+    document.body.classList.add('modal-open');
+    viewDetail.scrollTop = 0;
   }
 
   function showDashboardView() {
     viewDetail.classList.add('hidden');
-    viewDashboard.classList.remove('hidden');
-    window.scrollTo(0, 0);
+    document.body.classList.remove('modal-open');
   }
 
   document.getElementById('detail-back').addEventListener('click', showDashboardView);
+  viewDetail.addEventListener('click', (ev) => {
+    if (ev.target === viewDetail) showDashboardView(); // clic en el fondo oscuro, fuera del panel
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && !viewDetail.classList.contains('hidden')) showDashboardView();
   });
