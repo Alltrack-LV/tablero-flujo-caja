@@ -30,6 +30,10 @@ CARPETA = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(CARPETA, ".env"))
 CATEGORIAS_FLUJO = tfc.CATEGORIAS_ORDEN
 CATEGORIAS_CONTABILIDAD_MANUAL = ["Gastos"]  # EDITABLES_CONTABILIDAD en el dashboard
+SUB_CATEGORIAS_IMPUESTOS = [
+    "Cargas Sociales", "IVA", "IIBB", "CEC", "INACAP", "FAECYS", "OSECAC",
+    "Anticipo Ganancias", "Ganancias", "Autónomos", "Rentas (DGR)", "Otro",
+]
 
 app = Flask(__name__)
 app.secret_key = os.environ["TABLERO_SECRET_KEY"]
@@ -111,6 +115,8 @@ def dashboard():
         saldo_inicial_fecha=saldo_inicial_fecha,
         ingresos_extraordinarios=db.cargar_ingresos_extraordinarios(),
         salida_proyectada=db.cargar_salida_proyectada(),
+        impuestos_manuales=db.cargar_impuestos_manuales(),
+        sub_categorias_impuestos=SUB_CATEGORIAS_IMPUESTOS,
         retenciones_f2051=sorted(db.cargar_retenciones_f2051().items()),
         vep_iva_f2051=sorted(db.cargar_vep_iva_f2051().items()),
         impuestos_debito_credito=db.cargar_impuestos_debito_credito_detalle(),
@@ -198,6 +204,30 @@ def manual_salida_proyectada():
 def manual_salida_proyectada_eliminar(id_):
     db.eliminar_salida_proyectada(id_)
     flash("Salida comprometida eliminada.", "ok")
+    return redirect(url_for("dashboard"))
+
+
+# ---- carga manual: Impuestos (ajuste aditivo, Flujo de Dinero) -----------
+
+@app.post("/manual/impuesto_flujo")
+@login_required
+def manual_impuesto_flujo():
+    mes = request.form["mes"]
+    sub_categoria = request.form["sub_categoria"]
+    if sub_categoria not in SUB_CATEGORIAS_IMPUESTOS:
+        abort(400)
+    descripcion = request.form.get("descripcion", "").strip()
+    monto = float(request.form["monto"])
+    db.agregar_impuesto_manual(mes, sub_categoria, descripcion, monto)
+    flash("Impuesto agregado. Tocá \"Recalcular ahora\" para verlo reflejado.", "ok")
+    return redirect(url_for("dashboard"))
+
+
+@app.post("/manual/impuesto_flujo/<int:id_>/eliminar")
+@login_required
+def manual_impuesto_flujo_eliminar(id_):
+    db.eliminar_impuesto_manual(id_)
+    flash("Impuesto eliminado.", "ok")
     return redirect(url_for("dashboard"))
 
 

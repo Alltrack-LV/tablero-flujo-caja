@@ -983,6 +983,40 @@
     </div>
 
     <div class="manual-section">
+      <h3>Impuestos (ajuste manual)</h3>
+      <p class="hint">Se SUMA a lo que ya calculó el sync con Odoo para "Impuestos" de ese mes — sirve para un mes ya cerrado (no tiene otro lugar de carga manual) o para un impuesto que el cálculo automático no capturó.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_impuesto_flujo') }}">
+        <input type="month" name="mes" required>
+        <select name="sub_categoria" required>
+          {% for c in sub_categorias_impuestos %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+        <input type="text" name="descripcion" placeholder="Descripción (opcional)">
+        <input type="number" name="monto" placeholder="Monto" step="0.01" required>
+        <button type="submit" class="btn primary">Agregar</button>
+      </form>
+      {% if impuestos_manuales %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Mes</th><th>Impuesto</th><th>Descripción</th><th>Monto</th><th></th></tr></thead>
+          <tbody>
+            {% for e in impuestos_manuales %}
+            <tr>
+              <td>{{ e.mes }}</td><td>{{ e.sub_categoria }}</td><td>{{ e.descripcion }}</td>
+              <td class="num">{{ "{:,.2f}".format(e.monto) }}</td>
+              <td>
+                <form method="post" action="{{ url_for('manual_impuesto_flujo_eliminar', id_=e.id) }}" style="display:inline;">
+                  <button type="submit" class="del-btn" title="Eliminar">&times;</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="manual-section">
       <h3>Ingresos extraordinarios</h3>
       <p class="hint">Créditos, aportes u otras entradas puntuales — se suman al ingreso del mes de su fecha.</p>
       <div class="table-scroll">
@@ -1936,7 +1970,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         </div>
         <div class="item-right">
           <span class="item-amount num">${fmtMoney(it.monto)}</span>
-          <a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>
+          ${it.journal === 'Carga manual' ? '' : `<a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>`}
         </div>
       </div>`;
   }

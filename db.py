@@ -96,6 +96,15 @@ CREATE TABLE IF NOT EXISTS vep_iva_f2051 (
     monto REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS impuestos_manual_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mes TEXT NOT NULL,
+    sub_categoria TEXT NOT NULL,
+    descripcion TEXT,
+    monto REAL NOT NULL,
+    creado TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     origen TEXT NOT NULL,
@@ -268,6 +277,39 @@ def agregar_salida_proyectada(mes: str, categoria: str, descripcion: str, monto:
 def eliminar_salida_proyectada(id_: int):
     with conn() as c:
         c.execute("DELETE FROM salida_proyectada WHERE id = ?", (id_,))
+
+
+# ---- "Flujo de Dinero": ajuste manual a Impuestos (aditivo, cualquier mes) --
+# A diferencia de salida_proyectada (que REEMPLAZA el promedio simulado de un
+# mes futuro), esto se SUMA a lo que ya calculó tablero_flujo_caja.py para
+# "Impuestos" en ese mes -- sirve tanto para meses ya cerrados (que no
+# tienen otro mecanismo de carga manual) como para corregir un impuesto que
+# el cálculo automático no capturó. Ver tablero_flujo_caja.cargar_impuestos_manuales.
+
+def cargar_impuestos_manuales(mes: str = None) -> list:
+    query = "SELECT id, mes, sub_categoria, descripcion, monto FROM impuestos_manual_items"
+    params = []
+    if mes is not None:
+        query += " WHERE mes = ?"
+        params.append(mes)
+    query += " ORDER BY mes, id"
+    with conn() as c:
+        rows = c.execute(query, params).fetchall()
+        return [dict(r) for r in rows]
+
+
+def agregar_impuesto_manual(mes: str, sub_categoria: str, descripcion: str, monto: float) -> int:
+    with conn() as c:
+        cur = c.execute(
+            "INSERT INTO impuestos_manual_items (mes, sub_categoria, descripcion, monto, creado) VALUES (?, ?, ?, ?, ?)",
+            (mes, sub_categoria, descripcion, monto, _ahora()),
+        )
+        return cur.lastrowid
+
+
+def eliminar_impuesto_manual(id_: int):
+    with conn() as c:
+        c.execute("DELETE FROM impuestos_manual_items WHERE id = ?", (id_,))
 
 
 # ---- Contabilidad: ítems de carga manual directo en el tablero -------------

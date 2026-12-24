@@ -29,6 +29,13 @@ Dos fuentes de "gasto categorizado" conviven en esta instancia:
    Esto es específico de "Flujo de Dinero" -- la pestaña "Contabilidad"
    sigue organizándose por período del VEP, no por fecha de pago real
    (ver `mes_del_vep` en `contabilidad.py`).
+
+   Además (cambio 2026-12-25), "Impuestos" admite una carga manual aditiva
+   por mes -- tabla `impuestos_manual_items`, ver `cargar_impuestos_manuales`
+   / `eventos_de_impuestos_manuales` -- para los casos que el cálculo
+   automático no captura (ej. un mes ya cerrado, donde no hay otro
+   mecanismo de carga manual en "Flujo de Dinero"). Se SUMA a lo que ya
+   haya para esa combinación mes+Impuestos, nunca lo reemplaza.
 2. Diario Purchases (facturas de proveedor, move_type in_invoice/in_refund):
    el MONTO sigue siendo base caja -- lo efectivamente pagado hasta hoy
    (amount_total_signed - amount_residual_signed), nunca lo facturado
@@ -541,6 +548,31 @@ def cargar_salida_proyectada():
     return db.cargar_salida_proyectada()
 
 
+def cargar_impuestos_manuales():
+    return db.cargar_impuestos_manuales()
+
+
+def eventos_de_impuestos_manuales(impuestos_manuales: list) -> list:
+    """Convierte los ítems de carga manual de Impuestos en eventos con la
+    misma forma que los que traen traer_cash_directo/traer_pagos_de_facturas,
+    para que se sumen a "Impuestos" del mes que corresponda y aparezcan en
+    el detalle/drilldown igual que cualquier otro asiento (sin link a Odoo,
+    ver journal="Carga manual" en el dashboard)."""
+    return [
+        {
+            "fecha": f"{item['mes']}-01",
+            "monto": item["monto"],
+            "categoria": "Impuestos",
+            "sub_categoria": item["sub_categoria"],
+            "descripcion": item.get("descripcion") or item["sub_categoria"],
+            "journal": "Carga manual",
+            "id": f"manual-{item['id']}",
+            "confirmado": True,
+        }
+        for item in impuestos_manuales
+    ]
+
+
 def promedios_por_categoria(por_mes: dict, meses_reales: list) -> dict:
     """Promedio de salida de cada categoría sobre los últimos N meses reales."""
     base = meses_reales[-MESES_PROMEDIO_PROYECCION:]
@@ -572,6 +604,7 @@ def main():
         traer_cash_directo(execute, fecha_desde)
         + traer_pagos_de_facturas(execute, fecha_desde)
         + traer_facturas_sin_confirmar(execute, fecha_desde)
+        + eventos_de_impuestos_manuales(cargar_impuestos_manuales())
     )
     sin_confirmar = [ev for ev in eventos if not ev["confirmado"]]
     pendientes = {
