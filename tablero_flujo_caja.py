@@ -11,7 +11,24 @@ Dos fuentes de "gasto categorizado" conviven en esta instancia:
 
 1. Diarios Impuestos / Préstamos / Otros Gastos-Dirección: el asiento ES el
    movimiento de caja (ambas líneas tocan banco/caja) -- se usa la fecha y
-   el monto del asiento directamente.
+   el monto del asiento directamente. EXCEPCIÓN (diario Impuestos, cambio
+   2026-12-24): la fecha del asiento (`date`) la pone el proceso
+   `VEPs_to_odoo` como un fallback de fin de período para que todo el lote
+   comparta fecha -- no es la fecha real de pago (la cuenta de banco que
+   acredita también suele ser un placeholder sin corregir, y el campo
+   "Estado de pagos" queda en "Impaga" aunque el asiento esté publicado;
+   verificado por RPC, 25 de 26 asientos del diario Impuestos de este
+   ciclo). La fecha real de pago se calcula en cambio a partir del
+   **período fiscal** (`x_studio_periodo_fiscal`) más un desfasaje en
+   meses fijo por impuesto, con el criterio que dio el usuario
+   (2026-12-24): la mayoría se paga "un mes vencido" (período 11 -> se
+   paga en el mes 12), Ingresos Brutos dos meses vencido, e IVA tres
+   meses vencido -- ver `DESFASAJE_MESES_PAGO_IMPUESTO` y
+   `fecha_real_pago_impuesto`. Si el asiento no tiene período fiscal
+   válido, se usa su fecha tal cual (fallback al comportamiento anterior).
+   Esto es específico de "Flujo de Dinero" -- la pestaña "Contabilidad"
+   sigue organizándose por período del VEP, no por fecha de pago real
+   (ver `mes_del_vep` en `contabilidad.py`).
 2. Diario Purchases (facturas de proveedor, move_type in_invoice/in_refund):
    el MONTO sigue siendo base caja -- lo efectivamente pagado hasta hoy
    (amount_total_signed - amount_residual_signed), nunca lo facturado
@@ -110,6 +127,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import xmlrpc.client
 from collections import defaultdict
 
@@ -135,6 +153,34 @@ CATEGORIAS_ORDEN = [
 ]
 
 JOURNALS_CASH_DIRECTO = ["Impuestos", "Prestamos", "Otros Gastos- Dirección"]
+
+PERIODO_VALIDO = re.compile(r"^\d{4}-\d{2}$")
+
+# Desfasaje en meses entre el período fiscal de un impuesto (x_studio_periodo_fiscal)
+# y el mes en que realmente se paga -- criterio dado por el usuario (2026-12-24),
+# ej. "período 11 se paga en el mes 12". Default: un mes vencido. Solo estas dos
+# excepciones por ahora; si aparece un Sub Tipo Costo nuevo en el diario
+# Impuestos sin entrada acá, cae en el default (un mes vencido).
+DESFASAJE_MESES_PAGO_IMPUESTO = {
+    "IVA": 3,
+    "Ingresos Brutos": 2,
+}
+DESFASAJE_MESES_PAGO_IMPUESTO_DEFAULT = 1
+
+
+def fecha_real_pago_impuesto(periodo_fiscal, sub_tipo_costo: str, fecha_asiento: str) -> str:
+    """Fecha real de pago de un impuesto (diario Impuestos), a partir de su
+    período fiscal + el desfasaje en meses de ese impuesto. Si no hay
+    período fiscal válido, se usa la fecha del asiento tal cual (mismo
+    comportamiento que antes de este cambio)."""
+    if not periodo_fiscal or not PERIODO_VALIDO.match(periodo_fiscal):
+        return fecha_asiento
+    anio, mes = (int(x) for x in periodo_fiscal.split("-"))
+    desfasaje = DESFASAJE_MESES_PAGO_IMPUESTO.get(sub_tipo_costo, DESFASAJE_MESES_PAGO_IMPUESTO_DEFAULT)
+    mes_total = (mes - 1) + desfasaje
+    anio_real = anio + mes_total // 12
+    mes_real = mes_total % 12 + 1
+    return f"{anio_real:04d}-{mes_real:02d}-01"
 
 
 def ciclo_fiscal_actual(hoy=None):
@@ -248,7 +294,7 @@ def traer_cash_directo(execute, fecha_desde: str):
     ]
     campos = [
         "date", "amount_total_signed", "move_type", "state", "x_studio_costo_tipo", "x_studio_sub_tipo_costo_1",
-        "name", "ref", "partner_id", "journal_id",
+        "x_studio_periodo_fiscal", "name", "ref", "partner_id", "journal_id",
     ]
     moves = execute("account.move", "search_read", [domain], {"fields": campos})
     excluir = moves_con_linea_payable(execute, [m["id"] for m in moves])
@@ -260,13 +306,18 @@ def traer_cash_directo(execute, fecha_desde: str):
         monto = abs(m["amount_total_signed"])
         if m["move_type"] in ("in_refund", "out_refund"):
             monto = -monto
+        sub_categoria = m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None
+        journal = m["journal_id"][1] if m["journal_id"] else None
+        fecha = m["date"]
+        if journal == "Impuestos":
+            fecha = fecha_real_pago_impuesto(m["x_studio_periodo_fiscal"], sub_categoria, m["date"])
         eventos.append({
-            "fecha": m["date"],
+            "fecha": fecha,
             "monto": monto,
             "categoria": categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"]),
-            "sub_categoria": m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None,
+            "sub_categoria": sub_categoria,
             "descripcion": descripcion_de_move(m),
-            "journal": m["journal_id"][1] if m["journal_id"] else None,
+            "journal": journal,
             "id": m["id"],
             "confirmado": m["state"] == "posted",
         })
