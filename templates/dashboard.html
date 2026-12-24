@@ -679,6 +679,16 @@
   }
   .group-head.clickable:hover .g-hint { color: var(--ink); }
 
+  .item-row.clickable { cursor: pointer; }
+  .item-row.clickable .i-hint {
+    font-family: "Roboto", sans-serif;
+    font-weight: 500;
+    font-size: 11.5px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .item-row.clickable:hover .i-hint { text-decoration: underline; }
+
   .trend-chart {
     display: flex;
     align-items: flex-end;
@@ -2007,6 +2017,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
             <span>${it.fecha}</span>
             <span>${it.journal || ''}</span>
             ${it.confirmado === false ? `<span class="badge-unconfirmed">Sin confirmar</span>` : ''}
+            <span class="i-hint">Ver tendencia →</span>
           </div>
         </div>
         <div class="item-right">
@@ -2256,6 +2267,15 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     groupsEl.innerHTML = grupoReal + grupoManual + grupoResto;
     document.getElementById('detail-count').textContent = realItems.length + manualItems.length;
 
+    groupsEl.querySelectorAll('.item-row.clickable').forEach(el => {
+      el.addEventListener('click', () => {
+        const datos = calcularTendenciaPorMes(categoria, it => (it.partner || it.descripcion) === el.dataset.entidad);
+        renderTendencia(el.dataset.entidad, `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`, catColor[categoria], datos, categoria, () => {
+          pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido);
+        });
+      });
+    });
+
     if (db) {
       document.getElementById('add-item-btn').addEventListener('click', async () => {
         const descInput = document.getElementById('add-item-desc');
@@ -2455,6 +2475,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
             <span>${it.fecha}</span>
             ${it.usd !== undefined ? `<span>USD ${fmt(it.usd)}</span>` : ''}
             ${it.confirmado === false ? `<span class="badge-unconfirmed">Sin confirmar</span>` : ''}
+            <span class="i-hint">Ver tendencia →</span>
           </div>
         </div>
         <div class="item-right">
