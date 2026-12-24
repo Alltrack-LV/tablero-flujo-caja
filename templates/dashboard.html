@@ -489,9 +489,9 @@
     box-shadow: inset 0 0 0 1px var(--accent);
   }
   .sim-input.edited { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
-  .sim-input[data-abre-desglose] { cursor: pointer; }
-  .sim-input[data-abre-desglose]:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .sim-input[readonly]:not([data-abre-desglose]) { cursor: default; }
+  .sim-input[data-abre-desglose], .sim-input[data-abre-detalle] { cursor: pointer; }
+  .sim-input[data-abre-desglose]:hover, .sim-input[data-abre-detalle]:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .sim-input[readonly]:not([data-abre-desglose]):not([data-abre-detalle]) { cursor: default; }
   .sim-input::-webkit-outer-spin-button,
   .sim-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .sim-input[type="number"] { -moz-appearance: textfield; }
@@ -904,7 +904,7 @@
   <section class="card">
     <div class="card-head">
       <div class="card-title">Simulación de escenarios</div>
-      <div class="card-note">Ninguna celda de categoría se tipea a mano, y siempre coincide con "Detalle mes a mes" y el gráfico. En los meses ya cerrados muestra el valor real (no editable). En los meses proyectados y en el mes en curso, hacé clic para abrir la pantalla de carga de gastos proyectados — <span class="legend-swatch-inline" style="background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent);"></span> borde = ya tiene algo cargado (comprometido o gasto proyectado); sin borde y en 0 = todavía no cargaste nada ahí (ya no se estima un promedio en ningún lado del tablero para esa celda). El Ingreso sigue siendo editable acá, y también se copia a "Detalle mes a mes" y al gráfico · <span class="legend-swatch-inline" style="background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);"></span> relleno = lo que editaste ahí.</div>
+      <div class="card-note">Ninguna celda de categoría se tipea a mano, y siempre coincide con "Detalle mes a mes" y el gráfico. En los meses ya cerrados muestra el valor real (no editable, pero hacé clic para ver el detalle que lo compone, igual que en "Detalle mes a mes"). En los meses proyectados y en el mes en curso, hacé clic para abrir la pantalla de carga de gastos proyectados — <span class="legend-swatch-inline" style="background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent);"></span> borde = ya tiene algo cargado (comprometido o gasto proyectado); sin borde y en 0 = todavía no cargaste nada ahí (ya no se estima un promedio en ningún lado del tablero para esa celda). El Ingreso sigue siendo editable acá, y también se copia a "Detalle mes a mes" y al gráfico · <span class="legend-swatch-inline" style="background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);"></span> relleno = lo que editaste ahí.</div>
     </div>
     <div class="sim-toolbar">
       <span class="sim-hint" id="sim-hint">Sin cambios todavía</span>
@@ -1632,7 +1632,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       const catCells = CATEGORIAS.map(c => {
         const attrs = abreDesglose
           ? ' data-abre-desglose="1" title="Clic para ver o cargar el desglose de este gasto proyectado"'
-          : ' title="Mes cerrado — igual al Detalle mes a mes, no editable"';
+          : ' data-abre-detalle="1" title="Mes cerrado, no editable — clic para ver el detalle (igual al Detalle mes a mes)"';
         return `<td class="sim-input-cell"><input class="sim-input" type="number" step="1" readonly data-mes="${m}" data-cat="${c}"${attrs} value="${Math.round(valorActual(m, c))}"></td>`;
       }).join('');
       return `<tr data-mes-row="${m}" class="${m === hoyMes ? 'current-row' : ''}">
@@ -1712,9 +1712,10 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     });
 
     simTable.addEventListener('click', (ev) => {
-      const inp = ev.target.closest('.sim-input[data-abre-desglose]');
-      if (!inp) return;
-      openDrilldownProyectado(inp.dataset.cat, inp.dataset.mes);
+      const inpDesglose = ev.target.closest('.sim-input[data-abre-desglose]');
+      if (inpDesglose) { openDrilldownProyectado(inpDesglose.dataset.cat, inpDesglose.dataset.mes); return; }
+      const inpDetalle = ev.target.closest('.sim-input[data-abre-detalle]');
+      if (inpDetalle) { openDrilldown(inpDetalle.dataset.cat, inpDetalle.dataset.mes); return; }
     });
 
     // ---------- tooltip con el detalle de cada ítem, al pasar el mouse ----------
@@ -1756,7 +1757,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     }
 
     simTable.addEventListener('mousemove', (ev) => {
-      const inp = ev.target.closest('.sim-input[data-abre-desglose]');
+      const inp = ev.target.closest('.sim-input[data-abre-desglose], .sim-input[data-abre-detalle]');
       const html = inp ? tooltipDesgloseHtml(inp.dataset.mes, inp.dataset.cat) : null;
       if (!html) { tooltip.style.opacity = '0'; return; }
       tooltip.style.opacity = '1';
