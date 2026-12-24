@@ -667,6 +667,42 @@
   .group-items { padding: 6px 8px; }
   .empty-state { padding: 60px 20px; text-align: center; color: var(--ink-muted); font-size: 13px; }
 
+  .group-head.clickable { cursor: pointer; }
+  .group-head.clickable:hover { background: var(--accent-soft); }
+  .group-head.clickable .g-hint {
+    font-family: "Roboto", sans-serif;
+    font-weight: 500;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    margin-left: 8px;
+    white-space: nowrap;
+  }
+  .group-head.clickable:hover .g-hint { color: var(--ink); }
+
+  .trend-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 20px 12px 4px;
+    overflow-x: auto;
+  }
+  .trend-chart .bar-col { min-width: 46px; }
+  .trend-chart .bar-stack { width: 30px; height: 160px; background: var(--surface-2); }
+  .trend-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: "Roboto", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 0 14px;
+    cursor: pointer;
+  }
+  .trend-back:hover { text-decoration: underline; }
+
   .item-row {
     display: flex;
     justify-content: space-between;
@@ -1976,13 +2012,21 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       </div>`;
   }
 
+  // Contexto del último drilldown por categoría, para poder "volver a la
+  // lista" desde la tendencia mensual de una sub-categoría puntual (ver
+  // openTendencia más abajo). null cuando el popup abierto no tiene
+  // categoría asociada (ej. el banner de asientos sin confirmar).
+  let contextoDrilldown = null;
+
   function openDrilldown(categoria, mes) {
     const items = detalle.filter(it => it.categoria === categoria && (mes === null || it.mes === mes));
     const periodo = mes ? mesLabel(mes) + ' de ' + mes.slice(0, 4) : 'Todo el ciclo ' + DATA.ciclo_fiscal;
-    openDrilldownItems(items, categoria, periodo, catColor[categoria]);
+    openDrilldownItems(items, categoria, periodo, catColor[categoria], categoria);
   }
 
-  function openDrilldownItems(items, titulo, periodo, color) {
+  function openDrilldownItems(items, titulo, periodo, color, categoria) {
+    contextoDrilldown = categoria ? { items, titulo, periodo, color, categoria } : null;
+
     document.getElementById('detail-sw').style.background = color;
     document.getElementById('detail-title').textContent = titulo;
     document.getElementById('detail-period').textContent = periodo;
@@ -2008,15 +2052,68 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       groupsEl.innerHTML = grupos.map(([sub, subItems]) => {
         const subTotal = subItems.reduce((s, it) => s + it.monto, 0);
         const filas = [...subItems].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRow).join('');
+        const headClass = categoria ? 'group-head clickable' : 'group-head';
+        const hint = categoria ? `<span class="g-hint">Ver tendencia mensual →</span>` : '';
         return `<div class="group">
-          <div class="group-head">
-            <span>${sub}<span class="g-count">${subItems.length} asiento(s)</span></span>
+          <div class="${headClass}"${categoria ? ` data-sub="${escHtml(sub)}"` : ''}>
+            <span>${sub}<span class="g-count">${subItems.length} asiento(s)</span>${hint}</span>
             <span class="num">${fmtMoney(subTotal)}</span>
           </div>
           <div class="group-items">${filas}</div>
         </div>`;
       }).join('');
+
+      if (categoria) {
+        groupsEl.querySelectorAll('.group-head.clickable').forEach(el => {
+          el.addEventListener('click', () => openTendencia(categoria, el.dataset.sub, color));
+        });
+      }
     }
+
+    showDetailView();
+  }
+
+  // ---------- tendencia mensual de una sub-categoría puntual (ej. "IVA" dentro de "Impuestos") ----------
+  function openTendencia(categoria, sub, color) {
+    const porMes = {};
+    detalle.forEach(it => {
+      if (it.categoria !== categoria) return;
+      if ((it.sub_categoria || '(Sin sub-categoría)') !== sub) return;
+      porMes[it.mes] = (porMes[it.mes] || 0) + it.monto;
+    });
+    const datos = meses.map(m => ({ mes: m, monto: porMes[m] || 0 }));
+    const maxMonto = Math.max(...datos.map(d => d.monto), 1);
+    const totalCiclo = datos.reduce((s, d) => s + d.monto, 0);
+    const mesesConDato = datos.filter(d => d.monto).length;
+
+    document.getElementById('detail-sw').style.background = color;
+    document.getElementById('detail-title').textContent = sub;
+    document.getElementById('detail-period').textContent = `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`;
+    document.getElementById('detail-count').textContent = mesesConDato + ' de ' + datos.length + ' mes(es)';
+    document.getElementById('detail-total').textContent = fmtMoney(totalCiclo);
+
+    const barrasHtml = datos.map(d => {
+      const alturaPx = d.monto ? Math.max(160 * (d.monto / maxMonto), 3) : 0;
+      return `<div class="bar-col">
+        <div class="bar-stack"><div class="seg" style="height:${alturaPx}px; background:${color};"></div></div>
+        <div class="bar-total num">${d.monto ? fmt(d.monto) : '—'}</div>
+        <div class="bar-label">${mesLabel(d.mes)}</div>
+      </div>`;
+    }).join('');
+
+    const volverTitulo = contextoDrilldown ? contextoDrilldown.titulo : categoria;
+    document.getElementById('detail-groups').innerHTML = `
+      <button type="button" class="trend-back" id="trend-back-btn">&larr; Volver al desglose de ${escHtml(volverTitulo)}</button>
+      <div class="group">
+        <div class="group-head"><span>Evolución por mes</span></div>
+        <div class="trend-chart">${barrasHtml}</div>
+      </div>`;
+
+    document.getElementById('trend-back-btn').addEventListener('click', () => {
+      if (!contextoDrilldown) { showDashboardView(); return; }
+      const c = contextoDrilldown;
+      openDrilldownItems(c.items, c.titulo, c.periodo, c.color, c.categoria);
+    });
 
     showDetailView();
   }
