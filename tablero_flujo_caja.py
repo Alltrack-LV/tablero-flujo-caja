@@ -255,6 +255,32 @@ def descripcion_de_move(move):
     return move["ref"] or move["name"] or "(sin descripción)"
 
 
+PATRON_EMPLEADO_SUELDO = re.compile(r"^Sueldo\s+\d{4}-\d{2}\s*-\s*(.+)$")
+
+
+def partner_de_move(move):
+    """Nombre del partner (proveedor/entidad), estable mes a mes -- a
+    diferencia de `descripcion_de_move`, que incluye el ref/N° de factura y
+    por eso cambia todos los meses. Sirve para agrupar "la tendencia de
+    este proveedor/empleado puntual" en el dashboard (cambio 2026-12-25).
+
+    Los asientos de Sueldos (diario Otros Gastos- Dirección) no tienen
+    partner_id seteado -- el nombre del empleado vive en `ref`
+    ("Sueldo 2026-11 - APELLIDO NOMBRE"), así que se extrae de ahí como
+    caso especial. Impuestos/Préstamos tampoco tienen partner_id, pero su
+    `ref` no sigue un patrón parseable de forma confiable (y no hace falta:
+    ya tienen su propia sub-categoría como "entidad" -- IVA, OSECAC, etc.),
+    así que quedan en None (el frontend cae a la descripción completa)."""
+    if move["partner_id"]:
+        return move["partner_id"][1]
+    ref = move.get("ref")
+    if ref:
+        m = PATRON_EMPLEADO_SUELDO.match(ref)
+        if m:
+            return m.group(1).strip()
+    return None
+
+
 def moves_con_linea_payable(execute, move_ids: list) -> set:
     """ids de account.move que tienen alguna línea contra una cuenta a pagar (Proveedores).
 
@@ -324,6 +350,7 @@ def traer_cash_directo(execute, fecha_desde: str):
             "categoria": categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"]),
             "sub_categoria": sub_categoria,
             "descripcion": descripcion_de_move(m),
+            "partner": partner_de_move(m),
             "journal": journal,
             "id": m["id"],
             "confirmado": m["state"] == "posted",
@@ -486,6 +513,7 @@ def traer_pagos_de_facturas(execute, fecha_desde: str):
                 "categoria": categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"]),
                 "sub_categoria": m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None,
                 "descripcion": descripcion,
+                "partner": partner_de_move(m),
                 "journal": m["journal_id"][1] if m["journal_id"] else None,
                 "id": m["id"],
                 "confirmado": True,
@@ -525,6 +553,7 @@ def traer_facturas_sin_confirmar(execute, fecha_desde: str):
             "categoria": categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"]),
             "sub_categoria": m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None,
             "descripcion": descripcion_de_move(m) + " (factura sin confirmar en Odoo)",
+            "partner": partner_de_move(m),
             "journal": m["journal_id"][1] if m["journal_id"] else None,
             "id": m["id"],
             "confirmado": False,
@@ -565,6 +594,7 @@ def eventos_de_impuestos_manuales(impuestos_manuales: list) -> list:
             "categoria": "Impuestos",
             "sub_categoria": item["sub_categoria"],
             "descripcion": item.get("descripcion") or item["sub_categoria"],
+            "partner": item["sub_categoria"],
             "journal": "Carga manual",
             "id": f"manual-{item['id']}",
             "confirmado": True,

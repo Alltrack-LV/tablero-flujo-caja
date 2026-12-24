@@ -1874,9 +1874,12 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   // (clic en la celda, ver abrirEditorContabilidad más abajo) -- solo en
   // meses reales, Contabilidad no proyecta meses futuros.
   const EDITABLES_CONTABILIDAD = new Set(['Gastos']);
-  // Categorías con detalle factura por factura para ver (no editar) --
-  // clic en la celda abre el listado, ver abrirDetalleOtrosGastos.
-  const VER_DETALLE_CONTABILIDAD = new Set(['Otros Gastos']);
+  // Categorías con detalle asiento por asiento para ver (no editar) --
+  // clic en la celda abre el listado, ver abrirDetalleContabilidad.
+  const VER_DETALLE_CONTABILIDAD = new Set([
+    'Otros Gastos', 'Sueldos', 'Prestamos',
+    'Cargas Sociales', 'VEP IVA', 'VEP IIBB', 'VEP Ganancias', 'VEP Adelanto Ganancias',
+  ]);
 
   function renderStatsContabilidad() {
     const el = document.getElementById('stats-contabilidad');
@@ -1930,7 +1933,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         }
         const viewable = val && VER_DETALLE_CONTABILIDAD.has(c) && !info.proyectado;
         const viewCls = viewable ? ' cell-viewable' : '';
-        const viewAttrs = viewable ? ` data-ver-mes="${m}"` : '';
+        const viewAttrs = viewable ? ` data-ver-mes="${m}" data-ver-cat="${escHtml(c)}"` : '';
         return `<td class="num ${val ? '' : 'cell-dim'}${editCls}${viewCls}"${fuenteAttr}${editAttrs}${viewAttrs}>${val ? fmt(val) : '—'}</td>`;
       }).join('');
       const ingreso = info.ingreso;
@@ -1995,8 +1998,9 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   });
 
   function renderItemRow(it) {
+    const entidad = it.partner || it.descripcion;
     return `
-      <div class="item-row">
+      <div class="item-row clickable" data-categoria="${escHtml(it.categoria)}" data-entidad="${escHtml(entidad)}" title="Clic para ver la tendencia mensual de ${escHtml(entidad)}">
         <div class="item-left">
           <div class="item-desc" title="${it.descripcion.replace(/"/g, '&quot;')}">${it.descripcion}</div>
           <div class="item-meta">
@@ -2007,7 +2011,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         </div>
         <div class="item-right">
           <span class="item-amount num">${fmtMoney(it.monto)}</span>
-          ${it.journal === 'Carga manual' ? '' : `<a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>`}
+          ${it.journal === 'Carga manual' ? '' : `<a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Ver en Odoo</a>`}
         </div>
       </div>`;
   }
@@ -2067,28 +2071,36 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         groupsEl.querySelectorAll('.group-head.clickable').forEach(el => {
           el.addEventListener('click', () => openTendencia(categoria, el.dataset.sub, color));
         });
+        groupsEl.querySelectorAll('.item-row.clickable').forEach(el => {
+          el.addEventListener('click', () => openTendenciaEntidad(categoria, el.dataset.entidad, color));
+        });
       }
     }
 
     showDetailView();
   }
 
-  // ---------- tendencia mensual de una sub-categoría puntual (ej. "IVA" dentro de "Impuestos") ----------
-  function openTendencia(categoria, sub, color) {
+  // ---------- tendencia mensual: de una sub-categoría (ej. "IVA" dentro de
+  // "Impuestos") o de una entidad puntual (ej. un empleado dentro de "Sueldos",
+  // un proveedor dentro de "Costo Directo") -- misma vista, distinto filtro. ----------
+  function calcularTendenciaPorMes(categoria, filtroItem) {
     const porMes = {};
     detalle.forEach(it => {
       if (it.categoria !== categoria) return;
-      if ((it.sub_categoria || '(Sin sub-categoría)') !== sub) return;
+      if (!filtroItem(it)) return;
       porMes[it.mes] = (porMes[it.mes] || 0) + it.monto;
     });
-    const datos = meses.map(m => ({ mes: m, monto: porMes[m] || 0 }));
+    return meses.map(m => ({ mes: m, monto: porMes[m] || 0 }));
+  }
+
+  function renderTendencia(titulo, subtitulo, color, datos, volverTitulo, onBack) {
     const maxMonto = Math.max(...datos.map(d => d.monto), 1);
     const totalCiclo = datos.reduce((s, d) => s + d.monto, 0);
     const mesesConDato = datos.filter(d => d.monto).length;
 
     document.getElementById('detail-sw').style.background = color;
-    document.getElementById('detail-title').textContent = sub;
-    document.getElementById('detail-period').textContent = `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`;
+    document.getElementById('detail-title').textContent = titulo;
+    document.getElementById('detail-period').textContent = subtitulo;
     document.getElementById('detail-count').textContent = mesesConDato + ' de ' + datos.length + ' mes(es)';
     document.getElementById('detail-total').textContent = fmtMoney(totalCiclo);
 
@@ -2101,7 +2113,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       </div>`;
     }).join('');
 
-    const volverTitulo = contextoDrilldown ? contextoDrilldown.titulo : categoria;
     document.getElementById('detail-groups').innerHTML = `
       <button type="button" class="trend-back" id="trend-back-btn">&larr; Volver al desglose de ${escHtml(volverTitulo)}</button>
       <div class="group">
@@ -2109,13 +2120,51 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         <div class="trend-chart">${barrasHtml}</div>
       </div>`;
 
-    document.getElementById('trend-back-btn').addEventListener('click', () => {
-      if (!contextoDrilldown) { showDashboardView(); return; }
-      const c = contextoDrilldown;
-      openDrilldownItems(c.items, c.titulo, c.periodo, c.color, c.categoria);
-    });
+    document.getElementById('trend-back-btn').addEventListener('click', onBack);
 
     showDetailView();
+  }
+
+  function volverDesdeTendencia() {
+    if (!contextoDrilldown) { showDashboardView(); return; }
+    const c = contextoDrilldown;
+    openDrilldownItems(c.items, c.titulo, c.periodo, c.color, c.categoria);
+  }
+
+  function openTendencia(categoria, sub, color) {
+    const datos = calcularTendenciaPorMes(categoria, it => (it.sub_categoria || '(Sin sub-categoría)') === sub);
+    const volverTitulo = contextoDrilldown ? contextoDrilldown.titulo : categoria;
+    renderTendencia(sub, `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`, color, datos, volverTitulo, volverDesdeTendencia);
+  }
+
+  function openTendenciaEntidad(categoria, entidad, color) {
+    const datos = calcularTendenciaPorMes(categoria, it => (it.partner || it.descripcion) === entidad);
+    const volverTitulo = contextoDrilldown ? contextoDrilldown.titulo : categoria;
+    renderTendencia(entidad, `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`, color, datos, volverTitulo, volverDesdeTendencia);
+  }
+
+  // ---------- idem, para la pestaña "Contabilidad" (misma mecánica, otra
+  // fuente de datos: DATA_CONTABILIDAD.detalle en vez de DATA.detalle) ----------
+  let contextoDrilldownContabilidad = null; // {categoria, mes}, para el botón "volver" desde la tendencia
+
+  function calcularTendenciaPorMesContabilidad(categoria, filtroItem) {
+    const porMes = {};
+    (DATA_CONTABILIDAD.detalle || []).forEach(it => {
+      if (it.categoria !== categoria) return;
+      if (!filtroItem(it)) return;
+      porMes[it.mes] = (porMes[it.mes] || 0) + it.monto;
+    });
+    return meses.map(m => ({ mes: m, monto: porMes[m] || 0 }));
+  }
+
+  function openTendenciaEntidadContabilidad(categoria, entidad, color) {
+    const datos = calcularTendenciaPorMesContabilidad(categoria, it => (it.partner || it.descripcion) === entidad);
+    const etiqueta = CONTABILIDAD_LABELS[categoria] || categoria;
+    renderTendencia(entidad, `Tendencia mensual — ${etiqueta} · ciclo ${DATA_CONTABILIDAD.ciclo_fiscal}`, color, datos, etiqueta, () => {
+      if (!contextoDrilldownContabilidad) { showDashboardView(); return; }
+      const c = contextoDrilldownContabilidad;
+      abrirDetalleContabilidad(c.categoria, c.mes);
+    });
   }
 
   // ---------- desglose de gastos proyectados (carga manual, vía DB del artifact) ----------
@@ -2393,45 +2442,54 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     const tdEditable = ev.target.closest('td[data-cat]');
     if (tdEditable) { abrirEditorContabilidad(tdEditable.dataset.cat, tdEditable.dataset.mes); return; }
     const tdVer = ev.target.closest('td[data-ver-mes]');
-    if (tdVer) { abrirDetalleOtrosGastos(tdVer.dataset.verMes); return; }
+    if (tdVer) { abrirDetalleContabilidad(tdVer.dataset.verCat, tdVer.dataset.verMes); return; }
   });
 
-  function renderItemRowOtrosGastos(it) {
+  function renderItemRowContabilidad_detalle(it) {
+    const entidad = it.partner || it.descripcion;
     return `
-      <div class="item-row">
+      <div class="item-row clickable" data-entidad="${escHtml(entidad)}" title="Clic para ver la tendencia mensual de ${escHtml(entidad)}">
         <div class="item-left">
           <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
           <div class="item-meta">
             <span>${it.fecha}</span>
-            <span>USD ${fmt(it.usd)}</span>
+            ${it.usd !== undefined ? `<span>USD ${fmt(it.usd)}</span>` : ''}
             ${it.confirmado === false ? `<span class="badge-unconfirmed">Sin confirmar</span>` : ''}
           </div>
         </div>
         <div class="item-right">
           <span class="item-amount num">${fmtMoney(it.monto)}</span>
-          <a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener">Ver en Odoo</a>
+          <a class="item-link" href="${odooLink(it.id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Ver en Odoo</a>
         </div>
       </div>`;
   }
 
-  function abrirDetalleOtrosGastos(mes) {
+  function abrirDetalleContabilidad(categoria, mes) {
     const info = DATA_CONTABILIDAD.meses[mes];
     if (!info) return;
-    const items = (DATA_CONTABILIDAD.detalle_otros_gastos || []).filter(it => it.mes === mes);
-    const total = info.egresos['Otros Gastos'] || 0;
-    document.getElementById('detail-sw').style.background = 'var(--ink-soft)';
-    document.getElementById('detail-title').textContent = 'Otros Gastos';
+    const items = (DATA_CONTABILIDAD.detalle || []).filter(it => it.categoria === categoria && it.mes === mes);
+    const total = info.egresos[categoria] || 0;
+    const color = 'var(--ink-soft)';
+    contextoDrilldownContabilidad = { categoria, mes };
+    document.getElementById('detail-sw').style.background = color;
+    document.getElementById('detail-title').textContent = CONTABILIDAD_LABELS[categoria] || categoria;
     document.getElementById('detail-period').textContent = mesLabel(mes) + ' de ' + mes.slice(0, 4);
     document.getElementById('detail-count').textContent = items.length;
     document.getElementById('detail-total').textContent = fmtMoney(total);
+    const etiquetaGrupo = categoria === 'Otros Gastos' ? 'Facturas en USD (diario "Purchases")' : 'Asientos';
     const filas = items.length
-      ? [...items].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRowOtrosGastos).join('')
-      : '<div class="empty-state">No hay facturas en USD este mes.</div>';
+      ? [...items].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRowContabilidad_detalle).join('')
+      : '<div class="empty-state">No hay asientos este mes.</div>';
     document.getElementById('detail-groups').innerHTML = `
       <div class="group">
-        <div class="group-head"><span>Facturas en USD (diario "Purchases")<span class="g-count">${items.length} factura(s)</span></span><span class="num">${fmtMoney(total)}</span></div>
+        <div class="group-head"><span>${etiquetaGrupo}<span class="g-count">${items.length} asiento(s)</span></span><span class="num">${fmtMoney(total)}</span></div>
         <div class="group-items">${filas}</div>
       </div>`;
+    if (items.length) {
+      document.getElementById('detail-groups').querySelectorAll('.item-row.clickable').forEach(el => {
+        el.addEventListener('click', () => openTendenciaEntidadContabilidad(categoria, el.dataset.entidad, color));
+      });
+    }
     showDetailView();
   }
 

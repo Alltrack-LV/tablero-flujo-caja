@@ -313,6 +313,7 @@ def traer_otros_gastos_usd(execute, fecha_desde: str) -> dict:
                 "categoria": "Otros Gastos",
                 "sub_categoria": None,
                 "descripcion": tfc.descripcion_de_move(m),
+                "partner": tfc.partner_de_move(m),
                 "journal": "Purchases",
                 "id": m["id"],
                 "confirmado": m["state"] == "posted",
@@ -329,23 +330,26 @@ def traer_otros_gastos_usd(execute, fecha_desde: str) -> dict:
     return resultado
 
 
-def traer_sueldos_primer_renglon(execute, fecha_desde: str) -> dict:
+def traer_sueldos_primer_renglon(execute, fecha_desde: str) -> list:
     """Diario Otros Gastos- Dirección, Sub Tipo Costo Sueldos, solo 1er renglón.
 
     El resto de las líneas de cada asiento son reintegros/"Adicional" que
-    no son sueldo real -- ver docstring del módulo.
-    """
+    no son sueldo real -- ver docstring del módulo. Devuelve el detalle
+    ítem por ítem (un ítem por asiento, con el nombre del empleado
+    extraído del `ref` vía `tfc.partner_de_move`) para poder sumarlo por
+    mes y también mostrar/filtrar por empleado en el drilldown del
+    dashboard (cambio 2026-12-25, ver `[[item-level-trend]]`)."""
     domain = [
         ["state", "in", ["posted", "draft"]],
         ["date", ">=", fecha_desde],
         ["journal_id.name", "=", "Otros Gastos- Dirección"],
     ]
-    campos = ["date", "x_studio_sub_tipo_costo_1"]
+    campos = ["date", "x_studio_sub_tipo_costo_1", "ref", "partner_id", "name", "state"]
     moves_all = execute("account.move", "search_read", [domain], {"fields": campos})
     moves = [m for m in moves_all if m["x_studio_sub_tipo_costo_1"] and m["x_studio_sub_tipo_costo_1"][1] == "Sueldos"]
     move_ids = [m["id"] for m in moves]
     if not move_ids:
-        return {}
+        return []
 
     lineas = execute("account.move.line", "search_read", [[["move_id", "in", move_ids]]],
                       {"fields": ["move_id", "debit", "credit"], "order": "move_id, id"})
@@ -355,12 +359,22 @@ def traer_sueldos_primer_renglon(execute, fecha_desde: str) -> dict:
         if mid not in primera_por_move:
             primera_por_move[mid] = l["debit"] - l["credit"]
 
-    por_mes = {}
+    items = []
     for m in moves:
-        monto = primera_por_move.get(m["id"], 0)
         mes = m["date"][:7]
-        por_mes[mes] = por_mes.get(mes, 0) + monto
-    return por_mes
+        items.append({
+            "fecha": m["date"],
+            "mes": mes,
+            "monto": primera_por_move.get(m["id"], 0),
+            "categoria": "Sueldos",
+            "sub_categoria": None,
+            "descripcion": tfc.descripcion_de_move(m),
+            "partner": tfc.partner_de_move(m),
+            "journal": "Otros Gastos- Dirección",
+            "id": m["id"],
+            "confirmado": m["state"] == "posted",
+        })
+    return items
 
 
 def mes_del_vep(m: dict, fecha_desde_mes: str):
@@ -388,19 +402,27 @@ def mes_del_vep(m: dict, fecha_desde_mes: str):
     return m["date"][:7]
 
 
-def traer_impuestos_por_categoria(execute, fecha_desde: str) -> dict:
-    """{categoria_contabilidad: {mes: monto}} para las 5 categorías de diario Impuestos."""
+def traer_impuestos_por_categoria(execute, fecha_desde: str):
+    """({categoria_contabilidad: {mes: monto}}, [items]) para las 5 categorías
+    de diario Impuestos. `items` trae el detalle asiento por asiento (una
+    entrada por categoría de Contabilidad, no por Sub Tipo Costo de Odoo)
+    para el drilldown del dashboard -- ver `[[item-level-trend]]`. Estos
+    asientos en general no tienen `partner_id` (es un pago de impuesto, no
+    a un proveedor puntual), así que el frontend cae a mostrar la
+    descripción completa de cada uno en vez de agruparlos por entidad."""
     domain = [
         ["state", "in", ["posted", "draft"]],
         ["date", ">=", fecha_desde],
         ["journal_id.name", "=", "Impuestos"],
     ]
-    campos = ["date", "amount_total_signed", "move_type", "x_studio_sub_tipo_costo_1", "x_studio_periodo_fiscal"]
+    campos = ["date", "amount_total_signed", "move_type", "x_studio_sub_tipo_costo_1", "x_studio_periodo_fiscal",
+              "ref", "partner_id", "name", "state"]
     moves = execute("account.move", "search_read", [domain], {"fields": campos})
 
     fecha_desde_mes = fecha_desde[:7]
     resultado = {cat: {} for cat in IMPUESTOS_SUB_TIPO}
     sub_a_categoria = {sub: cat for cat, sub in IMPUESTOS_SUB_TIPO.items()}
+    items = []
 
     for m in moves:
         sub = m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None
@@ -414,19 +436,38 @@ def traer_impuestos_por_categoria(execute, fecha_desde: str) -> dict:
         if mes is None:
             continue
         resultado[cat][mes] = resultado[cat].get(mes, 0) + monto
-    return resultado
+        items.append({
+            "fecha": m["date"],
+            "mes": mes,
+            "monto": monto,
+            "categoria": cat,
+            "sub_categoria": None,
+            "descripcion": tfc.descripcion_de_move(m),
+            "partner": tfc.partner_de_move(m),
+            "journal": "Impuestos",
+            "id": m["id"],
+            "confirmado": m["state"] == "posted",
+        })
+    return resultado, items
 
 
-def traer_prestamos(execute, fecha_desde: str) -> dict:
-    """Diario Prestamos -- reusa traer_cash_directo (ya excluye traspasos de pasivo)."""
+def traer_prestamos(execute, fecha_desde: str):
+    """Diario Prestamos -- reusa traer_cash_directo (ya excluye traspasos de
+    pasivo). Devuelve ({mes: monto}, [items]) -- `items` son los mismos
+    eventos ya armados por `traer_cash_directo` (con partner/descripción),
+    solo re-etiquetados con la categoría de Contabilidad ("Prestamos") en
+    vez de la de "Flujo de Dinero" (ahí cae dentro de "Costos
+    Financieros")."""
     eventos = tfc.traer_cash_directo(execute, fecha_desde)
     por_mes = {}
+    items = []
     for ev in eventos:
         if ev["journal"] != "Prestamos":
             continue
         mes = ev["fecha"][:7]
         por_mes[mes] = por_mes.get(mes, 0) + ev["monto"]
-    return por_mes
+        items.append({**ev, "mes": mes, "categoria": "Prestamos"})
+    return por_mes, items
 
 
 def main():
@@ -451,14 +492,27 @@ def main():
         )
 
     otros_gastos_usd = traer_otros_gastos_usd(execute, fecha_desde)
+    sueldos_items = traer_sueldos_primer_renglon(execute, fecha_desde)
+    sueldos_por_mes = {}
+    for it in sueldos_items:
+        sueldos_por_mes[it["mes"]] = sueldos_por_mes.get(it["mes"], 0) + it["monto"]
+    impuestos_por_categoria, impuestos_items = traer_impuestos_por_categoria(execute, fecha_desde)
+    prestamos_por_mes, prestamos_items = traer_prestamos(execute, fecha_desde)
+
     por_categoria = {
         "Gastos": gastos,
         "Otros Gastos": {mes: v["monto"] for mes, v in otros_gastos_usd.items()},
-        "Sueldos": traer_sueldos_primer_renglon(execute, fecha_desde),
+        "Sueldos": sueldos_por_mes,
         "Impuestos al Debito y Credito": impuestos_debito_credito,
-        "Prestamos": traer_prestamos(execute, fecha_desde),
+        "Prestamos": prestamos_por_mes,
     }
-    por_categoria.update(traer_impuestos_por_categoria(execute, fecha_desde))
+    por_categoria.update(impuestos_por_categoria)
+    detalle_contabilidad = (
+        [it for v in otros_gastos_usd.values() for it in v["items"]]
+        + sueldos_items
+        + prestamos_items
+        + impuestos_items
+    )
     vep_iva_f2051 = cargar_vep_iva_f2051()
     if vep_iva_f2051:
         por_categoria["VEP IVA"] = {**por_categoria["VEP IVA"], **vep_iva_f2051}
@@ -475,7 +529,7 @@ def main():
         "categorias_manuales": ["Gastos", "Impuestos al Debito y Credito", "Retenciones"],
         "odoo_url": odoo_url,
         "saldo_inicial": {"valor": saldo_inicial, "fecha": saldo_fecha},
-        "detalle_otros_gastos": [it for v in otros_gastos_usd.values() for it in v["items"]],
+        "detalle": detalle_contabilidad,
         "meses": {},
     }
 
