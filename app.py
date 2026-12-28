@@ -207,6 +207,20 @@ def manual_salida_proyectada_eliminar(id_):
     return redirect(url_for("dashboard"))
 
 
+@app.post("/manual/salida_proyectada/<int:id_>/editar")
+@login_required
+def manual_salida_proyectada_editar(id_):
+    mes = request.form["mes"]
+    categoria = request.form["categoria"]
+    if categoria not in CATEGORIAS_FLUJO:
+        abort(400)
+    descripcion = request.form["descripcion"].strip()
+    monto = float(request.form["monto"])
+    db.editar_salida_proyectada(id_, mes, categoria, descripcion, monto)
+    flash("Salida comprometida actualizada. Tocá \"Recalcular ahora\" para verla reflejada.", "ok")
+    return redirect(url_for("dashboard"))
+
+
 # ---- carga manual: Impuestos (ajuste aditivo, Flujo de Dinero) -----------
 
 @app.post("/manual/impuesto_flujo")
@@ -300,6 +314,31 @@ def api_desglose_proyectado_post():
 @login_required
 def api_desglose_proyectado_delete(id_):
     db.eliminar_desglose_proyectado(id_)
+    return "", 204
+
+
+@app.get("/api/salida_proyectada")
+@login_required
+def api_salida_proyectada_get():
+    items = db.cargar_salida_proyectada(request.args.get("mes"), request.args.get("categoria"))
+    return [_item_a_dict(it) for it in items]
+
+
+@app.put("/api/salida_proyectada/<int:id_>")
+@login_required
+def api_salida_proyectada_put(id_):
+    data = request.get_json(force=True)
+    categoria = data["categoria"]
+    if categoria not in CATEGORIAS_FLUJO:
+        abort(400)
+    db.editar_salida_proyectada(id_, data["mes"], categoria, data.get("descripcion", ""), float(data["monto"]))
+    return "", 204
+
+
+@app.delete("/api/salida_proyectada/<int:id_>")
+@login_required
+def api_salida_proyectada_delete(id_):
+    db.eliminar_salida_proyectada(id_)
     return "", 204
 
 

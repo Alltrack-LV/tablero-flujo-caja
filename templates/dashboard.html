@@ -809,6 +809,35 @@
     line-height: 1;
   }
   .item-delete:hover { color: var(--critical); border-color: var(--critical); }
+  .item-edit {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .item-edit:hover { color: var(--accent); border-color: var(--accent); }
+  .item-edit-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 10px 14px; border-top: 1px solid var(--border); margin-top: 4px;
+  }
+  .item-edit-row input {
+    font-family: "Roboto", sans-serif; font-size: 13px; border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 9px; background: var(--surface); color: var(--ink);
+  }
+  .item-edit-row input[type="text"] { flex: 1; min-width: 160px; }
+  .item-edit-row input[type="number"] { width: 140px; }
+  .item-edit-row .btn-save, .item-edit-row .btn-cancel {
+    font-family: "Roboto", sans-serif; font-size: 13px; font-weight: 600;
+    border-radius: 7px; padding: 8px 14px; cursor: pointer; white-space: nowrap;
+  }
+  .item-edit-row .btn-save { border: none; background: var(--accent); color: var(--accent-ink); }
+  .item-edit-row .btn-save:hover { opacity: 0.9; }
+  .item-edit-row .btn-cancel { border: 1px solid var(--border); background: none; color: var(--ink-soft); }
   .db-note {
     padding: 0 10px 12px;
     font-size: 12px;
@@ -855,11 +884,14 @@
   .manual-form input[type="number"] { width: 150px; }
   .manual-table-wrap { max-height: 220px; overflow-y: auto; }
   .manual-table-wrap table { min-width: 0; font-size: 12.5px; }
-  .del-btn {
+  .del-btn, .edit-btn {
     border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted);
     border-radius: 6px; width: 22px; height: 22px; cursor: pointer; font-size: 12px; line-height: 1;
   }
   .del-btn:hover { color: var(--critical); border-color: var(--critical); }
+  .edit-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .manual-table-wrap .edit-row td { padding-top: 10px; padding-bottom: 10px; background: var(--accent-soft); }
+  .manual-table-wrap .edit-row .manual-form { margin-top: 0; }
 </style>
 
 </head>
@@ -1012,12 +1044,27 @@
           <thead><tr><th>Mes</th><th>Categoría</th><th>Descripción</th><th>Monto</th><th></th></tr></thead>
           <tbody>
             {% for e in salida_proyectada %}
-            <tr>
+            <tr id="sp-row-{{ e.id }}">
               <td>{{ e.mes }}</td><td>{{ e.categoria }}</td><td>{{ e.descripcion }}</td>
               <td class="num">{{ "{:,.0f}".format(e.monto) }}</td>
               <td>
+                <button type="button" class="edit-btn" title="Editar" onclick="toggleEditSalidaProyectada({{ e.id }})">&#9998;</button>
                 <form method="post" action="{{ url_for('manual_salida_proyectada_eliminar', id_=e.id) }}" style="display:inline;">
                   <button type="submit" class="del-btn" title="Eliminar">&times;</button>
+                </form>
+              </td>
+            </tr>
+            <tr id="sp-edit-{{ e.id }}" class="edit-row hidden">
+              <td colspan="5">
+                <form method="post" action="{{ url_for('manual_salida_proyectada_editar', id_=e.id) }}" class="manual-form">
+                  <input type="month" name="mes" value="{{ e.mes }}" required>
+                  <select name="categoria" required>
+                    {% for c in categorias_flujo %}<option value="{{ c }}" {% if c == e.categoria %}selected{% endif %}>{{ c }}</option>{% endfor %}
+                  </select>
+                  <input type="text" name="descripcion" value="{{ e.descripcion }}" placeholder="Descripción" required>
+                  <input type="number" name="monto" value="{{ e.monto }}" placeholder="Monto" step="1" required>
+                  <button type="submit" class="btn primary">Guardar</button>
+                  <button type="button" class="back-btn" onclick="toggleEditSalidaProyectada({{ e.id }})">Cancelar</button>
                 </form>
               </td>
             </tr>
@@ -1241,6 +1288,11 @@
 <div class="tooltip" id="tooltip"></div>
 
 <script>
+function toggleEditSalidaProyectada(id) {
+  document.getElementById('sp-row-' + id).classList.toggle('hidden');
+  document.getElementById('sp-edit-' + id).classList.toggle('hidden');
+}
+
 const DATA = {{ datos_flujo | tojson }};
 const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
 
@@ -2207,6 +2259,55 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       </div>`;
   }
 
+  // ---------- cuotas comprometidas (salida_proyectada) editables desde el drilldown ----------
+  async function cargarComprometido(mes, categoria) {
+    try {
+      const r = await fetch(`/api/salida_proyectada?mes=${encodeURIComponent(mes)}&categoria=${encodeURIComponent(categoria)}`);
+      return r.ok ? await r.json() : [];
+    } catch (e) { return []; }
+  }
+
+  function renderItemRowComprometido(it) {
+    return `
+      <div class="item-row" id="cmt-row-${it.id}">
+        <div class="item-left">
+          <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
+          <div class="item-meta"><span>Cuota comprometida</span></div>
+        </div>
+        <div class="item-right">
+          <span class="item-amount num">${fmtMoney(Number(it.monto) || 0)}</span>
+          <button type="button" class="item-edit" data-id="${escHtml(it.id)}" title="Editar">&#9998;</button>
+          <button type="button" class="item-delete-cmt" data-id="${escHtml(it.id)}" title="Eliminar">&times;</button>
+        </div>
+      </div>
+      <div class="item-edit-row hidden" id="cmt-edit-${it.id}">
+        <input type="text" class="cmt-desc" value="${escHtml(it.descripcion)}">
+        <input type="number" class="cmt-monto" value="${it.monto}" step="1">
+        <button type="button" class="btn-save cmt-save" data-id="${escHtml(it.id)}">Guardar</button>
+        <button type="button" class="btn-cancel cmt-cancel" data-id="${escHtml(it.id)}">Cancelar</button>
+      </div>`;
+  }
+
+  // Después de editar/eliminar una cuota comprometida: el total de la celda
+  // (categorias_fuente "comprometido"/"comprometido+real") pasa a ser piso
+  // real (sumReal, de Odoo, no cambia acá) + la suma de las cuotas que
+  // queden -- se actualiza DATA y categoriasBaseTodos para que "Detalle mes
+  // a mes", el gráfico y el Simulador lo reflejen igual que un gasto
+  // proyectado (ver aplicarGastoProyectado).
+  function aplicarComprometidoActualizado(mes, categoria, sumReal, nuevosItems) {
+    const sumComprometido = nuevosItems.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    const nuevoTotal = sumReal + sumComprometido;
+    const info = DATA.meses[mes];
+    info.categorias[categoria] = nuevoTotal;
+    categoriasBaseTodos[mes][categoria] = nuevoTotal;
+    info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
+    if (info.ingreso !== null && info.ingreso !== undefined) info.neto = info.ingreso - info.salida;
+    recalcularSaldos();
+    renderChart();
+    renderTable();
+    if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(mes, categoria);
+  }
+
   async function openDrilldownProyectado(categoria, mes) {
     const info = DATA.meses[mes];
     const totalCelda = info.categorias[categoria] || 0;
@@ -2223,10 +2324,12 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     showDetailView();
 
     const manualItems = await cargarManual(mes, categoria);
-    pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijado);
+    const comprometidoItems = fijado ? await cargarComprometido(mes, categoria) : [];
+    pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijado, comprometidoItems);
   }
 
-  function pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido) {
+  function pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido, comprometidoItems) {
+    comprometidoItems = comprometidoItems || [];
     const sumReal = realItems.reduce((s, it) => s + it.monto, 0);
     const sumManual = manualItems.reduce((s, it) => s + (Number(it.monto) || 0), 0);
     const totalMostrado = fijadoPorComprometido ? totalCelda : sumReal + sumManual;
@@ -2255,23 +2358,25 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         ${db ? '' : '<div class="db-note">No se pudo conectar con el almacenamiento del tablero — por ahora esta sección queda de solo lectura.</div>'}
       </div>`;
 
+    const sumComprometido = comprometidoItems.reduce((s, it) => s + (Number(it.monto) || 0), 0);
+    const filasComprometido = comprometidoItems.length
+      ? comprometidoItems.map(renderItemRowComprometido).join('')
+      : '<div class="empty-state" style="padding:18px 10px;">No hay cuotas cargadas para este mes+categoría puntual (cargalas en "Carga manual", más abajo).</div>';
     const grupoResto = fijadoPorComprometido ? `
       <div class="group">
-        <div class="item-row" style="color:var(--ink-muted); font-style:italic;">
-          <div class="item-left"><div class="item-desc">Monto ya fijado por salida_proyectada.json (cuota comprometida) — lo cargado acá es solo para referencia, no se suma de nuevo</div></div>
-          <div class="item-right"><span class="item-amount num">${fmtMoney(totalCelda)}</span></div>
-        </div>
+        <div class="group-head"><span>Cuotas comprometidas<span class="g-count">${comprometidoItems.length} ítem(s)</span></span><span class="num">${fmtMoney(sumComprometido)}</span></div>
+        <div class="group-items">${filasComprometido}</div>
       </div>` : '';
 
     const groupsEl = document.getElementById('detail-groups');
     groupsEl.innerHTML = grupoReal + grupoManual + grupoResto;
-    document.getElementById('detail-count').textContent = realItems.length + manualItems.length;
+    document.getElementById('detail-count').textContent = realItems.length + manualItems.length + comprometidoItems.length;
 
     groupsEl.querySelectorAll('.item-row.clickable').forEach(el => {
       el.addEventListener('click', () => {
         const datos = calcularTendenciaPorMes(categoria, it => (it.partner || it.descripcion) === el.dataset.entidad);
         renderTendencia(el.dataset.entidad, `Tendencia mensual — ${categoria} · ciclo ${DATA.ciclo_fiscal}`, catColor[categoria], datos, categoria, () => {
-          pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido);
+          pintarProyectado(categoria, mes, totalCelda, realItems, manualItems, fijadoPorComprometido, comprometidoItems);
         });
       });
     });
@@ -2286,7 +2391,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         try {
           await fetch('/api/desglose_proyectado', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mes, categoria, descripcion, monto})});
           const nuevosItems = await cargarManual(mes, categoria);
-          pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido);
+          pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido, comprometidoItems);
           if (window.actualizarCacheDesglose) window.actualizarCacheDesglose(mes, categoria, nuevosItems);
           await aplicarGastoProyectado(mes, categoria);
         } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
@@ -2296,9 +2401,46 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
           try {
             await fetch('/api/desglose_proyectado/' + btn.dataset.id, {method:'DELETE'});
             const nuevosItems = await cargarManual(mes, categoria);
-            pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido);
+            pintarProyectado(categoria, mes, totalCelda, realItems, nuevosItems, fijadoPorComprometido, comprometidoItems);
             if (window.actualizarCacheDesglose) window.actualizarCacheDesglose(mes, categoria, nuevosItems);
             await aplicarGastoProyectado(mes, categoria);
+          } catch (e) { alert('No se pudo eliminar: ' + (e.message || e.code || 'error')); }
+        });
+      });
+      groupsEl.querySelectorAll('.item-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('cmt-row-' + btn.dataset.id).classList.add('hidden');
+          document.getElementById('cmt-edit-' + btn.dataset.id).classList.remove('hidden');
+        });
+      });
+      groupsEl.querySelectorAll('.cmt-cancel').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('cmt-edit-' + btn.dataset.id).classList.add('hidden');
+          document.getElementById('cmt-row-' + btn.dataset.id).classList.remove('hidden');
+        });
+      });
+      groupsEl.querySelectorAll('.cmt-save').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.id;
+          const editRow = document.getElementById('cmt-edit-' + id);
+          const descripcion = editRow.querySelector('.cmt-desc').value.trim();
+          const monto = Number(editRow.querySelector('.cmt-monto').value);
+          if (!descripcion || !monto) return;
+          try {
+            await fetch('/api/salida_proyectada/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mes, categoria, descripcion, monto})});
+            const nuevosItems = await cargarComprometido(mes, categoria);
+            aplicarComprometidoActualizado(mes, categoria, sumReal, nuevosItems);
+            pintarProyectado(categoria, mes, DATA.meses[mes].categorias[categoria], realItems, manualItems, fijadoPorComprometido, nuevosItems);
+          } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
+        });
+      });
+      groupsEl.querySelectorAll('.item-delete-cmt').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await fetch('/api/salida_proyectada/' + btn.dataset.id, {method:'DELETE'});
+            const nuevosItems = await cargarComprometido(mes, categoria);
+            aplicarComprometidoActualizado(mes, categoria, sumReal, nuevosItems);
+            pintarProyectado(categoria, mes, DATA.meses[mes].categorias[categoria], realItems, manualItems, fijadoPorComprometido, nuevosItems);
           } catch (e) { alert('No se pudo eliminar: ' + (e.message || e.code || 'error')); }
         });
       });

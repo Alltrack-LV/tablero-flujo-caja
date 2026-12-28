@@ -257,11 +257,20 @@ def guardar_saldo_inicial(ciclo_fiscal: str, fecha: str, saldo: float):
 
 # ---- salida proyectada (gastos futuros comprometidos) ----------------------
 
-def cargar_salida_proyectada() -> list:
+def cargar_salida_proyectada(mes: str = None, categoria: str = None) -> list:
+    query = "SELECT id, mes, categoria, descripcion, monto FROM salida_proyectada"
+    condiciones, params = [], []
+    if mes is not None:
+        condiciones.append("mes = ?")
+        params.append(mes)
+    if categoria is not None:
+        condiciones.append("categoria = ?")
+        params.append(categoria)
+    if condiciones:
+        query += " WHERE " + " AND ".join(condiciones)
+    query += " ORDER BY mes, categoria"
     with conn() as c:
-        rows = c.execute(
-            "SELECT id, mes, categoria, descripcion, monto FROM salida_proyectada ORDER BY mes, categoria"
-        ).fetchall()
+        rows = c.execute(query, params).fetchall()
         return [dict(r) for r in rows]
 
 
@@ -277,6 +286,14 @@ def agregar_salida_proyectada(mes: str, categoria: str, descripcion: str, monto:
 def eliminar_salida_proyectada(id_: int):
     with conn() as c:
         c.execute("DELETE FROM salida_proyectada WHERE id = ?", (id_,))
+
+
+def editar_salida_proyectada(id_: int, mes: str, categoria: str, descripcion: str, monto: float):
+    with conn() as c:
+        c.execute(
+            "UPDATE salida_proyectada SET mes = ?, categoria = ?, descripcion = ?, monto = ? WHERE id = ?",
+            (mes, categoria, descripcion, monto, id_),
+        )
 
 
 # ---- "Flujo de Dinero": ajuste manual a Impuestos (aditivo, cualquier mes) --
