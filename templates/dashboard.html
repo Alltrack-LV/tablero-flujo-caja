@@ -1188,8 +1188,30 @@
 
   <section class="card">
     <div class="card-head">
-      <div class="card-title">Carga manual — F.2051 e Impuestos al Débito y Crédito</div>
+      <div class="card-title">Carga manual — Ingresos, F.2051 e Impuestos al Débito y Crédito</div>
       <div class="card-note">Afecta al tablero recién después de tocar "Recalcular ahora"</div>
+    </div>
+
+    <div class="manual-section">
+      <h3>Ingreso mensual</h3>
+      <p class="hint">Mismo dato que "Flujo de Dinero" — editarlo acá también lo actualiza ahí (y viceversa). Un mes sin entrada se muestra "sin dato" en vez de $0.</p>
+      <form class="manual-form" method="post" action="{{ url_for('manual_ingreso_mensual') }}">
+        <input type="month" name="mes" required>
+        <input type="number" name="monto" placeholder="Monto" step="1" required>
+        <button type="submit" class="btn primary">Guardar</button>
+      </form>
+      {% if ingresos_manuales %}
+      <div class="manual-table-wrap table-scroll" style="margin-top:10px;">
+        <table>
+          <thead><tr><th>Mes</th><th>Monto</th></tr></thead>
+          <tbody>
+            {% for mes, monto in ingresos_manuales %}
+            <tr><td>{{ mes }}</td><td class="num">{{ "{:,.0f}".format(monto) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
     </div>
 
     <div class="manual-section">
