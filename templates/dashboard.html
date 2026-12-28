@@ -1932,13 +1932,22 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   })();
 
   // ---------- pestañas: Flujo de Dinero / Contabilidad ----------
+  // Se recuerda la última pestaña elegida (localStorage, por navegador) para
+  // que al volver a esta página -- ej. después de guardar un dato manual o
+  // tocar "Recalcular ahora", que redirigen y recargan todo -- quede en la
+  // misma pestaña en vez de saltar siempre a "Flujo de Dinero".
+  const TAB_ACTIVA_KEY = 'flujo_caja_tab_activa';
   function switchTab(nombre) {
     const esContabilidad = nombre === 'contabilidad';
     document.getElementById('tab-flujo-dinero').classList.toggle('hidden', esContabilidad);
     document.getElementById('tab-contabilidad').classList.toggle('hidden', !esContabilidad);
     document.getElementById('tab-btn-flujo-dinero').classList.toggle('active', !esContabilidad);
     document.getElementById('tab-btn-contabilidad').classList.toggle('active', esContabilidad);
+    try { localStorage.setItem(TAB_ACTIVA_KEY, nombre); } catch (e) {}
   }
+  try {
+    if (localStorage.getItem(TAB_ACTIVA_KEY) === 'contabilidad') switchTab('contabilidad');
+  } catch (e) {}
 
   // ---------- pestaña Contabilidad ----------
   const CONTABILIDAD_LABELS = {
