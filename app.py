@@ -29,7 +29,6 @@ import tablero_flujo_caja as tfc
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(CARPETA, ".env"))
 CATEGORIAS_FLUJO = tfc.CATEGORIAS_ORDEN
-CATEGORIAS_CONTABILIDAD_MANUAL = ["Gastos"]  # EDITABLES_CONTABILIDAD en el dashboard
 SUB_CATEGORIAS_IMPUESTOS = [
     "Cargas Sociales", "IVA", "IIBB", "CEC", "INACAP", "FAECYS", "OSECAC",
     "Anticipo Ganancias", "Ganancias", "Autónomos", "Rentas (DGR)", "Otro",
@@ -339,30 +338,6 @@ def api_salida_proyectada_put(id_):
 @login_required
 def api_salida_proyectada_delete(id_):
     db.eliminar_salida_proyectada(id_)
-    return "", 204
-
-
-@app.get("/api/contabilidad_manual_items")
-@login_required
-def api_contabilidad_manual_items_get():
-    items = db.cargar_contabilidad_manual_items(request.args.get("mes"), request.args.get("categoria"))
-    return [_item_a_dict(it) for it in items]
-
-
-@app.post("/api/contabilidad_manual_items")
-@login_required
-def api_contabilidad_manual_items_post():
-    data = request.get_json(force=True)
-    if data["categoria"] not in CATEGORIAS_CONTABILIDAD_MANUAL:
-        abort(400)
-    id_ = db.agregar_contabilidad_manual_item(data["mes"], data["categoria"], data.get("descripcion", ""), float(data["monto"]))
-    return {"id": id_}, 201
-
-
-@app.delete("/api/contabilidad_manual_items/<int:id_>")
-@login_required
-def api_contabilidad_manual_items_delete(id_):
-    db.eliminar_contabilidad_manual_item(id_)
     return "", 204
 
 

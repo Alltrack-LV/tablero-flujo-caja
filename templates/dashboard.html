@@ -409,8 +409,8 @@
   }
   tfoot td:first-child { font-family: "Roboto", sans-serif; }
   .cell-dim { color: var(--ink-muted); }
-  .cell-editable-manual, .cell-viewable { cursor: pointer; }
-  .cell-editable-manual:hover, .cell-viewable:hover { background: var(--accent-soft); }
+  .cell-viewable { cursor: pointer; }
+  .cell-viewable:hover { background: var(--accent-soft); }
   .projected-row { font-style: italic; background: var(--surface-2); }
   .projected-row td:first-child { color: var(--ink-soft); font-weight: 500; }
   .current-row { box-shadow: inset 3px 0 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
@@ -1183,13 +1183,13 @@
     <div class="table-scroll">
       <table id="contabilidad-table"></table>
     </div>
-    <div class="extra-howto">Pasá el mouse sobre cualquier celda para ver de dónde sale ese número (diario y Sub Tipo Costo en Odoo, F.2051 de ARCA, o el desglose banco por banco). <b>Gastos</b> todavía no tiene fuente automática — hacé clic en la celda (cualquier mes real) para cargarlo directo acá, queda guardado en el tablero. <b>Otros Gastos</b> es automático: total en pesos de las facturas en USD (diario "Purchases") que NO son Factura A (las compras locales en USD con factura A completa quedan afuera, ya tienen su propio tratamiento de IVA), convertidas con la cotización del dólar al cierre de cada mes — hacé clic en la celda para ver el detalle factura por factura. <b>Impuestos al Débito y Crédito</b> tampoco tiene fuente automática — cargalo abajo, banco por banco. Los meses futuros no muestran egresos/saldo porque esta pestaña todavía no tiene proyección propia (a diferencia de "Flujo de Dinero") — el Ingreso de esos meses sí se ve, copiado de la proyección de "Flujo de Dinero". <b>Retenciones</b> viene del F.2051 (línea "Total de retenciones, percepciones y pagos a cuenta") y suma a Total Egresos a pedido del usuario — tené en cuenta que ese mismo descuento también está aplicado dentro de VEP IVA.</div>
+    <div class="extra-howto">Pasá el mouse sobre cualquier celda para ver de dónde sale ese número (diario y Sub Tipo Costo en Odoo, F.2051 de ARCA, o el desglose banco por banco). <b>Otros Gastos</b> es automático: total de TODAS las facturas del diario "Purchases" de cada mes — las que están en pesos se suman directo, las que están en dólares se convierten con la cotización del dólar al cierre de cada mes — hacé clic en la celda para ver el detalle factura por factura. <b>Impuestos al Débito y Crédito</b> no tiene fuente automática — cargalo abajo, banco por banco. Los meses futuros no muestran egresos/saldo porque esta pestaña todavía no tiene proyección propia (a diferencia de "Flujo de Dinero") — el Ingreso de esos meses sí se ve, copiado de la proyección de "Flujo de Dinero". <b>Retenciones</b> viene del F.2051 (línea "Total de retenciones, percepciones y pagos a cuenta") y suma a Total Egresos a pedido del usuario — tené en cuenta que ese mismo descuento también está aplicado dentro de VEP IVA.</div>
   </section>
 
   <section class="card">
     <div class="card-head">
       <div class="card-title">Carga manual — F.2051 e Impuestos al Débito y Crédito</div>
-      <div class="card-note">Afecta al tablero recién después de tocar "Recalcular ahora" · "Gastos" se carga directo haciendo clic en la celda de la tabla de arriba</div>
+      <div class="card-note">Afecta al tablero recién después de tocar "Recalcular ahora"</div>
     </div>
 
     <div class="manual-section">
@@ -1920,7 +1920,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
 
   // ---------- pestaña Contabilidad ----------
   const CONTABILIDAD_LABELS = {
-    'Gastos': 'Gastos',
     'Otros Gastos': 'Otros Gastos',
     'Sueldos': 'Sueldos',
     'Cargas Sociales': 'Cargas Sociales',
@@ -1932,10 +1931,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     'Prestamos': 'Préstamos',
     'Retenciones': 'Retenciones',
   };
-  // Categorías de Contabilidad que se cargan a mano directo en el tablero
-  // (clic en la celda, ver abrirEditorContabilidad más abajo) -- solo en
-  // meses reales, Contabilidad no proyecta meses futuros.
-  const EDITABLES_CONTABILIDAD = new Set(['Gastos']);
   // Categorías con detalle asiento por asiento para ver (no editar) --
   // clic en la celda abre el listado, ver abrirDetalleContabilidad.
   const VER_DETALLE_CONTABILIDAD = new Set([
@@ -1983,20 +1978,17 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       const cells = cats.map(c => {
         const val = info.egresos[c];
         const fuenteAttr = fuentes[c] ? ` title="${escHtml(fuentes[c])}"` : '';
-        const editable = EDITABLES_CONTABILIDAD.has(c) && !info.proyectado;
-        const editCls = editable ? ' cell-editable-manual' : '';
-        const editAttrs = editable ? ` data-mes="${m}" data-cat="${escHtml(c)}"` : '';
         if (val === null || val === undefined) {
-          return `<td class="num cell-dim${editCls}"${fuenteAttr}${editAttrs}>-</td>`;
+          return `<td class="num cell-dim"${fuenteAttr}>-</td>`;
         }
         totales[c] += val;
         if (manuales.has(c) && manualSinDato[c]) {
-          return `<td class="num cell-dim${editCls}"${fuenteAttr || ' title="Carga manual — todavía sin cargar en contabilidad_manual.json"'}${editAttrs}>-</td>`;
+          return `<td class="num cell-dim"${fuenteAttr || ' title="Carga manual — todavía sin cargar en contabilidad_manual.json"'}>-</td>`;
         }
         const viewable = val && VER_DETALLE_CONTABILIDAD.has(c) && !info.proyectado;
         const viewCls = viewable ? ' cell-viewable' : '';
         const viewAttrs = viewable ? ` data-ver-mes="${m}" data-ver-cat="${escHtml(c)}"` : '';
-        return `<td class="num ${val ? '' : 'cell-dim'}${editCls}${viewCls}"${fuenteAttr}${editAttrs}${viewAttrs}>${val ? fmt(val) : '—'}</td>`;
+        return `<td class="num ${val ? '' : 'cell-dim'}${viewCls}"${fuenteAttr}${viewAttrs}>${val ? fmt(val) : '—'}</td>`;
       }).join('');
       const ingreso = info.ingreso;
       const neto = info.neto;
@@ -2483,126 +2475,8 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     }
   })();
 
-  // ---------- Contabilidad: Gastos / Otros Gastos, carga directa en el tablero (vía DB del Artifact) ----------
-  async function cargarManualContabilidad(mes, categoria) {
-    try {
-      const r = await fetch(`/api/contabilidad_manual_items?mes=${encodeURIComponent(mes)}&categoria=${encodeURIComponent(categoria)}`);
-      return r.ok ? await r.json() : [];
-    } catch (e) { return []; }
-  }
-
-  function aplicarManualContabilidadDatos(mes, categoria, items) {
-    const info = DATA_CONTABILIDAD.meses[mes];
-    if (!info) return;
-    const suma = items.reduce((s, it) => s + (Number(it.monto) || 0), 0);
-    info.egresos[categoria] = suma;
-    info.manual_sin_dato = info.manual_sin_dato || {};
-    info.manual_sin_dato[categoria] = items.length === 0;
-    info.total_egresos = DATA_CONTABILIDAD.categorias_orden.reduce((s, c) => s + (info.egresos[c] || 0), 0);
-    info.neto = (info.ingreso !== null && info.ingreso !== undefined) ? info.ingreso - info.total_egresos : null;
-  }
-
-  function recalcularSaldosContabilidad() {
-    let saldo = DATA_CONTABILIDAD.saldo_inicial.valor;
-    let disponible = true;
-    meses.forEach(m => {
-      const info = DATA_CONTABILIDAD.meses[m];
-      if (info.neto === null || info.neto === undefined) disponible = false;
-      if (disponible) { saldo += info.neto; info.saldo = saldo; }
-      else { info.saldo = null; }
-    });
-  }
-
-  function aplicarManualContabilidad(mes, categoria, items) {
-    aplicarManualContabilidadDatos(mes, categoria, items);
-    recalcularSaldosContabilidad();
-    renderStatsContabilidad();
-    renderContabilidadTable();
-  }
-
-  function renderItemRowContabilidad(it) {
-    return `
-      <div class="item-row">
-        <div class="item-left">
-          <div class="item-desc" title="${escHtml(it.descripcion)}">${escHtml(it.descripcion)}</div>
-          <div class="item-meta"><span>Carga manual</span></div>
-        </div>
-        <div class="item-right">
-          <span class="item-amount num">${fmtMoney(Number(it.monto) || 0)}</span>
-          <button type="button" class="item-delete" data-id="${escHtml(it.id)}" title="Eliminar">&times;</button>
-        </div>
-      </div>`;
-  }
-
-  function pintarContabilidadManual(categoria, mes, items) {
-    const suma = items.reduce((s, it) => s + (Number(it.monto) || 0), 0);
-    document.getElementById('detail-total').textContent = fmtMoney(suma);
-    document.getElementById('detail-count').textContent = items.length;
-
-    const filas = items.length
-      ? items.map(renderItemRowContabilidad).join('')
-      : '<div class="empty-state" style="padding:18px 10px;">Todavía no cargaste nada acá.</div>';
-
-    const grupo = `
-      <div class="group">
-        <div class="group-head"><span>Carga manual<span class="g-count">${items.length} ítem(s)</span></span><span class="num">${fmtMoney(suma)}</span></div>
-        <div class="group-items">${filas}</div>
-        <div class="add-item-form">
-          <input type="text" id="add-item-desc" placeholder="Descripción">
-          <input type="number" id="add-item-monto" placeholder="Monto" step="1">
-          <button type="button" id="add-item-btn">Agregar</button>
-        </div>
-        ${db ? '' : '<div class="db-note">No se pudo conectar con el almacenamiento del tablero — por ahora esta sección queda de solo lectura.</div>'}
-      </div>`;
-
-    const groupsEl = document.getElementById('detail-groups');
-    groupsEl.innerHTML = grupo;
-
-    if (db) {
-      document.getElementById('add-item-btn').addEventListener('click', async () => {
-        const descInput = document.getElementById('add-item-desc');
-        const montoInput = document.getElementById('add-item-monto');
-        const descripcion = descInput.value.trim();
-        const monto = Number(montoInput.value);
-        if (!descripcion || !monto) return;
-        try {
-          await fetch('/api/contabilidad_manual_items', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mes, categoria, descripcion, monto})});
-          const nuevosItems = await cargarManualContabilidad(mes, categoria);
-          pintarContabilidadManual(categoria, mes, nuevosItems);
-          aplicarManualContabilidad(mes, categoria, nuevosItems);
-        } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
-      });
-      groupsEl.querySelectorAll('.item-delete').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          try {
-            await fetch('/api/contabilidad_manual_items/' + btn.dataset.id, {method:'DELETE'});
-            const nuevosItems = await cargarManualContabilidad(mes, categoria);
-            pintarContabilidadManual(categoria, mes, nuevosItems);
-            aplicarManualContabilidad(mes, categoria, nuevosItems);
-          } catch (e) { alert('No se pudo eliminar: ' + (e.message || e.code || 'error')); }
-        });
-      });
-    }
-  }
-
-  async function abrirEditorContabilidad(categoria, mes) {
-    const info = DATA_CONTABILIDAD.meses[mes];
-    if (!info || info.proyectado) return;
-    const totalCelda = info.egresos[categoria] || 0;
-    document.getElementById('detail-sw').style.background = 'var(--ink-soft)';
-    document.getElementById('detail-title').textContent = CONTABILIDAD_LABELS[categoria] || categoria;
-    document.getElementById('detail-period').textContent = mesLabel(mes) + ' de ' + mes.slice(0, 4);
-    document.getElementById('detail-count').textContent = '';
-    document.getElementById('detail-total').textContent = fmtMoney(totalCelda);
-    document.getElementById('detail-groups').innerHTML = '<div class="empty-state">Cargando…</div>';
-    showDetailView();
-    const items = await cargarManualContabilidad(mes, categoria);
-    pintarContabilidadManual(categoria, mes, items);
-  }
-
+  // ---------- Contabilidad: drilldown de Otros Gastos / Sueldos / Impuestos / Préstamos ----------
   document.getElementById('contabilidad-table').addEventListener('click', (ev) => {
-    const tdEditable = ev.target.closest('td[data-cat]');
-    if (tdEditable) { abrirEditorContabilidad(tdEditable.dataset.cat, tdEditable.dataset.mes); return; }
     const tdVer = ev.target.closest('td[data-ver-mes]');
     if (tdVer) { abrirDetalleContabilidad(tdVer.dataset.verCat, tdVer.dataset.verMes); return; }
   });
@@ -2639,7 +2513,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     document.getElementById('detail-period').textContent = mesLabel(mes) + ' de ' + mes.slice(0, 4);
     document.getElementById('detail-count').textContent = items.length;
     document.getElementById('detail-total').textContent = fmtMoney(total);
-    const etiquetaGrupo = categoria === 'Otros Gastos' ? 'Facturas en USD (diario "Purchases")' : 'Asientos';
+    const etiquetaGrupo = categoria === 'Otros Gastos' ? 'Facturas (diario "Purchases")' : 'Asientos';
     const filas = items.length
       ? [...items].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(renderItemRowContabilidad_detalle).join('')
       : '<div class="empty-state">No hay asientos este mes.</div>';
@@ -2656,35 +2530,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     showDetailView();
   }
 
-  // Al cargar la página: traer lo ya guardado en la base del Artifact para
-  // Gastos/Otros Gastos y aplicarlo antes de que el usuario abra ninguna
-  // celda (progressive enhancement, igual que con los gastos proyectados
-  // de "Flujo de Dinero").
-  (async () => {
-    await dbInit;
-    if (!db) return;
-    let huboCambios = false;
-    for (const categoria of EDITABLES_CONTABILIDAD) {
-      let items = [];
-      try {
-        const r = await fetch('/api/contabilidad_manual_items?categoria=' + encodeURIComponent(categoria));
-        items = r.ok ? await r.json() : [];
-      } catch (e) { continue; }
-      const porMes = {};
-      items.forEach(it => { (porMes[it.mes] = porMes[it.mes] || []).push(it); });
-      Object.keys(porMes).forEach(m => {
-        const info = DATA_CONTABILIDAD.meses[m];
-        if (!info || info.proyectado) return;
-        aplicarManualContabilidadDatos(m, categoria, porMes[m]);
-        huboCambios = true;
-      });
-    }
-    if (huboCambios) {
-      recalcularSaldosContabilidad();
-      renderStatsContabilidad();
-      renderContabilidadTable();
-    }
-  })();
 </script>
   {% endif %}
 
