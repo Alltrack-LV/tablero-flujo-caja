@@ -1310,10 +1310,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   // Para un mes proyectado, si la categoría ya viene de salida_proyectada.json
   // ("comprometido"), ese total ya está completo -- no se le suma nada más
   // acá (si se hiciera, un gasto proyectado que es la MISMA cuota ya cargada
-  // ahí, como pasa con Costos Financieros, se contaría dos veces). Si la
-  // categoría es pura estadística ("simulado", ya en 0) o mezcla con un
-  // pago real ("simulado+real"), sumar es seguro porque no hay nada
-  // repetido debajo.
+  // ahí, como pasa con Costos Financieros, se contaría dos veces).
   function estaFijadoPorComprometido(mes, categoria) {
     const info = DATA.meses[mes];
     if (!info.proyectado) return false;
@@ -1321,12 +1318,38 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     return f === 'comprometido' || f === 'comprometido+real';
   }
 
+  // Base sobre la que se suma un gasto proyectado puntual (ver
+  // aplicarGastoProyectado) para una categoría NO fijada por comprometido.
+  // categoriasBaseTodos ya trae en 0 las celdas "simulado" puras (ver
+  // zeroing más arriba), pero una "simulado+real" todavía tiene mezclado el
+  // promedio estadístico con el piso real (a propósito, ver nota de
+  // "Proyección" -- ese promedio es la base por default de la celda). En
+  // cuanto el usuario carga ACÁ un gasto puntual para esa misma
+  // categoría+mes, ya no tiene sentido seguir sumando también un promedio
+  // sin ninguna identidad concreta atrás -- se usa el piso real solo (los
+  // eventos ya confirmados en Odoo), igual que ya hace pintarProyectado
+  // para el total que muestra la propia pantalla de desglose.
+  function baseParaGastoProyectado(mes, categoria) {
+    const info = DATA.meses[mes];
+    const fuente = (info.categorias_fuente || {})[categoria];
+    if (info.proyectado && fuente === 'simulado+real') {
+      return detalle.filter(it => it.categoria === categoria && it.mes === mes)
+        .reduce((s, it) => s + it.monto, 0);
+    }
+    return categoriasBaseTodos[mes][categoria] || 0;
+  }
+
   async function aplicarGastoProyectado(mes, categoria) {
     if (estaFijadoPorComprometido(mes, categoria)) return;
     const manuales = await cargarManual(mes, categoria);
     const sumManual = manuales.reduce((s, it) => s + (Number(it.monto) || 0), 0);
     const info = DATA.meses[mes];
-    info.categorias[categoria] = (categoriasBaseTodos[mes][categoria] || 0) + sumManual;
+    // Si no queda ningún gasto puntual acá (recién se borró el último), se
+    // vuelve a la base sin tocar -- baseParaGastoProyectado solo aplica
+    // mientras haya algo cargado para no pisar en falso una categoría que
+    // en realidad nadie tocó.
+    const base = sumManual ? baseParaGastoProyectado(mes, categoria) : (categoriasBaseTodos[mes][categoria] || 0);
+    info.categorias[categoria] = base + sumManual;
     info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
     if (info.ingreso !== null && info.ingreso !== undefined) {
       info.neto = info.ingreso - info.salida;
@@ -1906,6 +1929,29 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   let db = true; // backend propio (Flask + SQLite), siempre disponible
   const dbInit = Promise.resolve();
 
+  // Caché de todos los gastos proyectados puntuales (desglose_proyectado_items)
+  // ya guardados -- se usa al cargar la página para reaplicar sobre "Detalle
+  // mes a mes" lo que se cargó en una sesión anterior (ver bootstrap más
+  // abajo, "Al cargar la página: aplicar los gastos proyectados..."), sin la
+  // cual esos montos quedarían visibles solo dentro de la propia pantalla de
+  // desglose hasta que el usuario la vuelva a abrir.
+  let desgloseCache = {};
+  window.cargarCacheDesglose = async () => {
+    try {
+      const r = await fetch('/api/desglose_proyectado');
+      const items = r.ok ? await r.json() : [];
+      items.forEach(data => {
+        const key = data.mes + '|' + data.categoria;
+        (desgloseCache[key] = desgloseCache[key] || []).push(data);
+      });
+    } catch (e) {}
+  };
+  window.actualizarCacheDesglose = (mes, categoria, items) => {
+    desgloseCache[mes + '|' + categoria] = items;
+  };
+  window.sumDesglose = (mes, categoria) =>
+    (desgloseCache[mes + '|' + categoria] || []).reduce((s, it) => s + (Number(it.monto) || 0), 0);
+
   async function cargarManual(mes, categoria) {
     try {
       const r = await fetch(`/api/desglose_proyectado?mes=${encodeURIComponent(mes)}&categoria=${encodeURIComponent(categoria)}`);
@@ -2188,7 +2234,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         if (estaFijadoPorComprometido(m, cat)) return;
         const sumManual = window.sumDesglose(m, cat);
         if (!sumManual) return;
-        info.categorias[cat] = (categoriasBaseTodos[m][cat] || 0) + sumManual;
+        info.categorias[cat] = baseParaGastoProyectado(m, cat) + sumManual;
         cambioEsteMes = true;
       });
       if (cambioEsteMes) {
