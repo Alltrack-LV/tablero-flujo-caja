@@ -449,53 +449,6 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   }
 
-  /* ---------- simulación de escenarios ---------- */
-  .sim-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 14px;
-  }
-  .sim-hint { font-size: 12.5px; color: var(--ink-muted); }
-  .sim-hint.dirty { color: var(--ink-soft); font-weight: 600; }
-  td.sim-input-cell { padding: 4px 6px; }
-  .sim-input {
-    width: 100%;
-    min-width: 76px;
-    box-sizing: border-box;
-    text-align: right;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink);
-    border-radius: 6px;
-    padding: 5px 7px;
-    font-family: "IBM Plex Mono", monospace;
-    font-variant-numeric: tabular-nums;
-    font-size: 13px;
-  }
-  .sim-input:hover { border-color: var(--border-strong); }
-  .sim-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
-  }
-  .sim-input.real-data { background: var(--surface-2); color: var(--ink-muted); border-color: var(--border); }
-  .sim-input.colocado {
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 600;
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  .sim-input.edited { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
-  .sim-input[data-abre-desglose], .sim-input[data-abre-detalle] { cursor: pointer; }
-  .sim-input[data-abre-desglose]:hover, .sim-input[data-abre-detalle]:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .sim-input[readonly]:not([data-abre-desglose]):not([data-abre-detalle]) { cursor: default; }
-  .sim-input::-webkit-outer-spin-button,
-  .sim-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .sim-input[type="number"] { -moz-appearance: textfield; }
-
   /* ---------- footer ---------- */
   footer {
     display: flex;
@@ -521,7 +474,7 @@
   }
 
   /* ---------- clickable drill-down affordances ---------- */
-  .seg, .legend-item, td.drill, tfoot td.drill, td.drill-proyectado {
+  .seg, .legend-item, td.drill, tfoot td.drill, td.drill-proyectado, td.ingreso-drill {
     cursor: pointer;
   }
   .legend-item {
@@ -532,11 +485,11 @@
   .legend-item:hover {
     background: var(--surface-2);
   }
-  td.drill, tfoot td.drill, td.drill-proyectado {
+  td.drill, tfoot td.drill, td.drill-proyectado, td.ingreso-drill {
     position: relative;
     transition: background 0.1s ease;
   }
-  td.drill:hover, tfoot td.drill:hover, td.drill-proyectado:hover {
+  td.drill:hover, tfoot td.drill:hover, td.drill-proyectado:hover, td.ingreso-drill:hover {
     background: var(--surface-2);
   }
   .seg {
@@ -971,31 +924,12 @@
   <section class="card">
     <div class="card-head">
       <div class="card-title">Detalle mes a mes</div>
-      <div class="card-note">Los 12 meses del ciclo fiscal · montos en ARS · en los meses ya cerrados, clic en una celda con valor para ver las facturas · los meses proyectados y el mes en curso se cargan desde "Simulación de escenarios", más abajo</div>
+      <div class="card-note">Los 12 meses del ciclo fiscal · montos en ARS · clic en cualquier celda con fondo resaltado o en 0 (categoría o Ingreso, de un mes proyectado o el mes en curso) para cargar/editar ese dato — en los meses ya cerrados, clic en una celda con valor para ver las facturas</div>
     </div>
     <div class="table-scroll">
       <table id="detail-table"></table>
     </div>
-    <div class="extra-howto">* = mes proyectado (todavía no pasó) — no es un dato real de Odoo, ver nota de "Proyección" más abajo. <span class="legend-swatch-inline cell-colocado-swatch"></span> fondo resaltado = valor que <b>no es un promedio puro</b>: cuota comprometida, ingreso estimado, o un pago/cheque real ya confirmado en Odoo (ej. un echeq con fecha de vto. futura) sumado sobre el promedio — el resto de las celdas en cursiva sí son promedio puro, sin ningún dato real adentro.</div>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <div class="card-title">Simulación de escenarios</div>
-      <div class="card-note">Ninguna celda de categoría se tipea a mano, y siempre coincide con "Detalle mes a mes" y el gráfico. En los meses ya cerrados muestra el valor real (no editable, pero hacé clic para ver el detalle que lo compone, igual que en "Detalle mes a mes"). En los meses proyectados y en el mes en curso, hacé clic para abrir la pantalla de carga de gastos proyectados — <span class="legend-swatch-inline" style="background:var(--surface);box-shadow:inset 0 0 0 1px var(--accent);"></span> borde = ya tiene algo cargado (comprometido o gasto proyectado); sin borde y en 0 = todavía no cargaste nada ahí (ya no se estima un promedio en ningún lado del tablero para esa celda). El Ingreso sigue siendo editable acá, y también se copia a "Detalle mes a mes" y al gráfico · <span class="legend-swatch-inline" style="background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);"></span> relleno = lo que editaste ahí.</div>
-    </div>
-    <div class="sim-toolbar">
-      <span class="sim-hint" id="sim-hint">Sin cambios todavía</span>
-      <button class="back-btn" id="sim-reset">Restablecer a la proyección automática</button>
-    </div>
-    <div class="table-scroll">
-      <table id="sim-table"></table>
-    </div>
-    <div class="extra-howto">
-      Esto es un simulador rápido para este navegador (queda solo en este dispositivo) — no cambia la base del tablero.
-      Si un supuesto te convence y querés dejarlo como proyección oficial (para que se vea igual en cualquier PC), cargalo en
-      "Carga manual" más abajo (salida comprometida o ingreso mensual) y corré "Recalcular ahora".
-    </div>
+    <div class="extra-howto">* = mes proyectado (todavía no pasó) — no es un dato real de Odoo, ver nota de "Proyección" más abajo. <span class="legend-swatch-inline cell-colocado-swatch"></span> fondo resaltado = valor que <b>no es un promedio puro</b>: cuota comprometida, ingreso cargado a mano, gasto proyectado puntual, o un pago/cheque real ya confirmado en Odoo (ej. un echeq con fecha de vto. futura) sumado sobre el promedio — el resto de las celdas en cursiva sí son promedio puro, sin ningún dato real adentro, y se pueden cargar haciendo clic igual.</div>
   </section>
 
   <section class="card">
@@ -1164,8 +1098,8 @@
     <div><b style="color:var(--ink-soft)">Ingresos extraordinarios:</b> créditos otorgados, aportes de socios u otras entradas puntuales que no son parte del ingreso operativo normal, cargados en <code>ingresos_extraordinarios.json</code>. Se suman al ingreso del mes de su fecha, pero si ese mes no tiene ingreso operativo cargado el total sigue siendo "-" — el extraordinario se ve igual en su propia lista.</div>
     <div><b style="color:var(--ink-soft)">Mes — fecha de la factura, no del pago:</b> cada asiento/factura se imputa al mes de su propia fecha en Odoo, nunca al mes en que se terminó de pagar. El monto sigue siendo lo efectivamente pagado hasta hoy (base caja) — una factura sin ningún pago no aporta nada, y una pagada solo parcial aporta solo esa parte (se marca "pagado X de Y" en el detalle) — pero siempre ubicado en el mes de la factura. Montos siempre convertidos a pesos, incluso en facturas en USD.</div>
     <div><b style="color:var(--ink-soft)">Sin confirmar en Odoo:</b> los asientos/facturas que todavía están en borrador se incluyen en los totales igual (a diferencia de las facturas posteadas sin pagar, que no aportan nada hasta que se pague). Se marcan con la etiqueta "Sin confirmar" en el desglose para poder distinguirlos.</div>
-    <div><b style="color:var(--ink-soft)">Proyección (meses futuros, marcados con *):</b> para cada Tipo de Costo, el valor es lo que hayas cargado a mano en "Gastos proyectados" (clic en la celda, en Simulación de escenarios) — si esa categoría+mes ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. un préstamo pactado), se usa ese monto en cambio, sin sumarle lo cargado a mano (para no contar la misma cuota dos veces). Si no hay ninguna de las dos cosas, la celda va en 0 — no se estima ningún promedio. El ingreso operativo proyectado sale de <code>ingresos_manuales.json</code> si ya cargaste un supuesto para ese mes; si no, queda en "-" — a diferencia de los gastos, el ingreso futuro no se estima por promedio. Los ingresos extraordinarios futuros solo salen de <code>ingresos_extraordinarios.json</code> — nunca se simulan.</div>
-    <div><b style="color:var(--ink-soft)">Desglose:</b> haciendo clic en un tramo del gráfico, en la leyenda o en el aviso de sin confirmar se abre una pantalla con el detalle completo, agrupado por Sub Tipo de Costo, con link directo a cada asiento en Odoo (requiere estar logueado ahí). Para cargar un gasto proyectado hacé clic en la celda correspondiente de "Simulación de escenarios", más abajo (en un mes proyectado o en el gráfico, ese mismo clic abre la misma pantalla, solo para ver). Ahí podés cargar a mano los gastos puntuales que ya sabés que vienen (descripción + monto) y queda guardado en el tablero: se SUMA directo a la Salida/Neto/Saldo de ese mes y de los siguientes, sea un mes proyectado (*) o el mes en curso — lo que no cargues queda en $0. La única excepción es una categoría que ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. Costos Financieros): ese total ya está fijado desde ahí, así que lo que cargues en esa celda puntual es solo para ver el detalle, no se vuelve a sumar (para no contar la misma cuota dos veces).</div>
+    <div><b style="color:var(--ink-soft)">Proyección (meses futuros, marcados con *):</b> para cada Tipo de Costo, el valor es lo que hayas cargado a mano en "Gastos proyectados" (clic en la celda, en "Detalle mes a mes") — si esa categoría+mes ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. un préstamo pactado), se usa ese monto en cambio, sin sumarle lo cargado a mano (para no contar la misma cuota dos veces). Si no hay ninguna de las dos cosas, la celda va en 0 — no se estima ningún promedio. El ingreso operativo proyectado sale de <code>ingresos_manuales.json</code> (clic en la celda de Ingreso) si ya cargaste un supuesto para ese mes; si no, queda en "-" — a diferencia de los gastos, el ingreso futuro no se estima por promedio. Los ingresos extraordinarios futuros solo salen de <code>ingresos_extraordinarios.json</code> — nunca se simulan.</div>
+    <div><b style="color:var(--ink-soft)">Desglose:</b> haciendo clic en un tramo del gráfico, en la leyenda, en el aviso de sin confirmar o en una celda de "Detalle mes a mes" se abre una pantalla con el detalle completo (agrupado por Sub Tipo de Costo en los meses ya cerrados), con link directo a cada asiento en Odoo (requiere estar logueado ahí). En un mes proyectado o el mes en curso, esa misma pantalla permite cargar a mano los gastos puntuales que ya sabés que vienen (descripción + monto) y queda guardado en el tablero al instante: se SUMA directo a la Salida/Neto/Saldo de ese mes y de los siguientes — lo que no cargues queda en $0. La única excepción es una categoría que ya tiene una cuota comprometida en <code>salida_proyectada.json</code> (ej. Costos Financieros): ese total ya está fijado desde ahí (editable/eliminable ahí mismo), así que un gasto puntual que cargues además es solo para referencia, no se vuelve a sumar (para no contar la misma cuota dos veces).</div>
     <div>Para actualizar este tablero con los últimos datos de Odoo: botón "Recalcular ahora" arriba (o esperar al cron automático).</div>
   </footer>
 
@@ -1350,11 +1284,11 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     });
   }
 
-  // "Detalle mes a mes" y el gráfico copian el mismo criterio que
-  // "Simulación de escenarios" para los meses no vencidos (proyectados):
-  // una categoría sin nada comprometido ni cargado a mano pasa a 0 en vez
-  // de mostrar el promedio estadístico -- así los tres lugares del tablero
-  // muestran siempre el mismo número para la misma celda.
+  // "Detalle mes a mes" y el gráfico, para los meses no vencidos
+  // (proyectados): una categoría sin nada comprometido ni cargado a mano
+  // pasa a 0 en vez de mostrar el promedio estadístico -- así los dos
+  // lugares del tablero muestran siempre el mismo número para la misma
+  // celda.
   meses.forEach(m => {
     const info = DATA.meses[m];
     if (!info.proyectado) return;
@@ -1400,7 +1334,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     recalcularSaldos();
     renderChart();
     renderTable();
-    if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(mes, categoria);
   }
 
   document.getElementById('meta-generado').textContent = new Date(DATA.generado).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -1588,13 +1521,12 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
           const colocado = fuentes[c] !== 'simulado' ||
             Math.abs(val - (categoriasBaseTodos[m][c] || 0)) > 0.5;
           const etiqueta = colocado ? (fuenteLabel[fuentes[c]] || 'cargado a mano') : 'simulado';
-          const titulo = (val ? `Proyectado — ${etiqueta} — ` : '') + 'cargá el desglose desde Simulación de escenarios, más abajo';
-          return `<td class="num ${colocado ? 'cell-colocado' : 'cell-dim'}" title="${titulo}">${val ? fmt(val) : '—'}</td>`;
+          const titulo = (val ? `Proyectado — ${etiqueta} — ` : 'Nada cargado todavía — ') + 'clic para cargar/editar';
+          return `<td class="num ${colocado ? 'cell-colocado' : 'cell-dim'} drill-proyectado" title="${titulo}" data-cat="${c}" data-mes="${m}">${val ? fmt(val) : '—'}</td>`;
         }
         if (esCorriente) {
-          const clsCorriente = val ? 'num drill-proyectado' : 'num cell-dim';
-          const attrsCorriente = val ? ` data-cat="${c}" data-mes="${m}"` : '';
-          return `<td class="${clsCorriente}" title="${val ? 'Clic para ver el detalle' : 'Cargá el desglose desde Simulación de escenarios, más abajo'}"${attrsCorriente}>${val ? fmt(val) : '—'}</td>`;
+          const titulo = val ? 'Clic para ver el detalle o cargar un gasto puntual' : 'Clic para cargar un gasto puntual';
+          return `<td class="num ${val ? '' : 'cell-dim'} drill-proyectado" title="${titulo}" data-cat="${c}" data-mes="${m}">${val ? fmt(val) : '—'}</td>`;
         }
         const cls = val ? 'num drill' : 'num cell-dim';
         return `<td class="${cls}" data-cat="${c}" data-mes="${m}">${val ? fmt(val) : '—'}</td>`;
@@ -1604,13 +1536,17 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       const saldo = info.saldo;
       totalSalidaCompleto += info.salida;
       if (ingreso !== null && ingreso !== undefined) { totalIngresoCompleto += ingreso; algunIngresoCompleto = true; }
-      const ingresoColocado = info.proyectado && info.ingreso_fuente === 'manual';
-      const tituloIngreso = info.proyectado && info.ingreso_fuente ? `title="Proyectado — ${fuenteLabel[info.ingreso_fuente] || info.ingreso_fuente}"` : '';
+      // El Ingreso siempre sale de carga manual (ingresos_manuales), sea un
+      // mes real, el mes en curso o uno proyectado -- nunca se calcula ni se
+      // simula -- así que se resalta igual en los tres casos y es clickeable
+      // en los tres para cargarlo/editarlo (ver abrirEditorIngreso).
+      const ingresoTieneDato = ingreso !== null && ingreso !== undefined;
+      const tituloIngreso = ingresoTieneDato ? 'Clic para editar el ingreso' : 'Clic para cargar el ingreso';
       return `<tr class="${info.proyectado ? 'projected-row' : ''}${esCorriente ? ' current-row' : ''}">
         <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${esCorriente ? ' <span class="current-pill">hoy</span>' : ''}</td>
         ${cells}
         <td class="num total-col ${info.salida ? '' : 'cell-dim'}">${info.salida ? fmt(info.salida) : '—'}</td>
-        <td class="num ${ingresoColocado ? 'cell-colocado' : (ingreso === null ? 'cell-dim' : '')}" ${tituloIngreso}>${ingreso === null || ingreso === undefined ? '-' : fmt(ingreso)}</td>
+        <td class="num ingreso-drill ${ingresoTieneDato ? 'cell-colocado' : 'cell-dim'}" title="${tituloIngreso}" data-mes="${m}">${ingresoTieneDato ? fmt(ingreso) : '-'}</td>
         <td class="num ${neto === null ? 'cell-dim' : ''}" style="${neto !== null && !info.proyectado ? 'color:' + (neto >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${neto === null ? '—' : fmt(neto)}</td>
         <td class="num total-col ${saldo === null ? 'cell-dim' : ''}">${saldo === null ? '-' : fmt(saldo)}</td>
       </tr>`;
@@ -1634,307 +1570,11 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     table.querySelectorAll('td.drill-proyectado').forEach(td => {
       td.addEventListener('click', () => openDrilldownProyectado(td.dataset.cat, td.dataset.mes));
     });
+    table.querySelectorAll('td.ingreso-drill').forEach(td => {
+      td.addEventListener('click', () => abrirEditorIngreso(td.dataset.mes));
+    });
   }
   renderTable();
-
-  // ---------- simulación de escenarios (editable, solo meses futuros) ----------
-  (function buildSimulador() {
-    const SIM_KEY = 'flujo_caja_sim_' + DATA.ciclo_fiscal;
-
-    // defaults: valor de partida de cada celda (real si Odoo ya lo trajo, si no el
-    // mejor dato disponible -- comprometido/simulado en meses futuros, o 0 si todavía
-    // no se cargó nada para esa categoría puntual en un mes ya transcurrido).
-    // esReal: si ese default viene de un dato real de Odoo (para pintarlo gris).
-    // esColocado: si ese default es algo cargado a mano (cuota comprometida en
-    // salida_proyectada.json, o ingreso manual en ingresos_manuales.json) -- no es
-    // un promedio simulado ni un dato de Odoo, así que se marca distinto.
-    const defaults = {};
-    const esReal = {};
-    const esColocado = {};
-    meses.forEach(m => {
-      const info = DATA.meses[m];
-      const fuentes = info.categorias_fuente || {};
-      const cats = {}, catsReal = {}, catsColocado = {};
-      CATEGORIAS.forEach(c => {
-        // DATA.meses[m].categorias ya viene con las celdas puramente
-        // "simulado" (sin nada comprometido ni cargado a mano) en 0 -- ver
-        // más arriba, antes del primer renderChart()/renderTable(). Por
-        // eso acá "Detalle mes a mes", el gráfico y el Simulador siempre
-        // muestran el mismo número para la misma celda.
-        const v = info.categorias[c] || 0;
-        cats[c] = v;
-        catsReal[c] = !info.proyectado && v > 0;
-        catsColocado[c] = info.proyectado && fuentes[c] !== 'simulado';
-      });
-      const ingresoVal = (info.ingreso !== null && info.ingreso !== undefined) ? info.ingreso : 0;
-      defaults[m] = { categorias: cats, ingreso: ingresoVal };
-      esReal[m] = { categorias: catsReal, ingreso: !info.proyectado && info.ingreso !== null && info.ingreso !== undefined };
-      esColocado[m] = { categorias: catsColocado, ingreso: info.proyectado && info.ingreso_fuente === 'manual' };
-    });
-
-    function cargarGuardado() {
-      try {
-        const raw = localStorage.getItem(SIM_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch { return {}; }
-    }
-    function guardar() {
-      try { localStorage.setItem(SIM_KEY, JSON.stringify(overrides)); } catch {}
-    }
-
-    // overrides: solo lo que el usuario efectivamente cambió (sparse)
-    let overrides = cargarGuardado();
-
-    // Limpieza: ninguna celda de categoría acepta ya un override tipeado a
-    // mano -- los meses cerrados muestran siempre el valor real (igual a
-    // "Detalle mes a mes"), y los proyectados/el mes en curso abren la
-    // pantalla de gastos proyectados. Un override viejo de categoría
-    // guardado antes de este cambio mostraría un número que ya no se puede
-    // corregir tipeando, así que se descarta. El override de Ingreso no se
-    // toca -- ese sigue siendo una hipótesis editable.
-    let huboLimpieza = false;
-    Object.keys(overrides).forEach(m => {
-      const o = overrides[m];
-      if (o.categorias) { delete o.categorias; huboLimpieza = true; }
-      if (o.ingreso === undefined) { delete overrides[m]; huboLimpieza = true; }
-    });
-    if (huboLimpieza) { try { localStorage.setItem(SIM_KEY, JSON.stringify(overrides)); } catch {} }
-
-    function valorActual(m, cat) {
-      const ov = overrides[m];
-      if (ov && ov.categorias && ov.categorias[cat] !== undefined) return ov.categorias[cat];
-      return defaults[m].categorias[cat];
-    }
-    function ingresoActual(m) {
-      const ov = overrides[m];
-      if (ov && ov.ingreso !== undefined) return ov.ingreso;
-      return defaults[m].ingreso;
-    }
-    function hayOverrides() {
-      return Object.keys(overrides).length > 0;
-    }
-
-    function actualizarHint() {
-      const hint = document.getElementById('sim-hint');
-      if (hayOverrides()) {
-        hint.textContent = 'Cambios guardados en este navegador';
-        hint.classList.add('dirty');
-      } else {
-        hint.textContent = 'Sin cambios todavía — en gris, lo que ya leyó Odoo';
-        hint.classList.remove('dirty');
-      }
-    }
-
-    // El Ingreso de "Detalle mes a mes" y el gráfico copian el de acá --
-    // igual que ya pasa con las categorías de gasto. sincronizarIngresoDetalle
-    // deja DATA.meses[m] consistente; quien la llama se encarga de
-    // recalcularSaldos()/renderChart()/renderTable() después.
-    function sincronizarIngresoDetalle(m) {
-      const info = DATA.meses[m];
-      info.ingreso = ingresoActual(m);
-      info.neto = info.ingreso - info.salida;
-    }
-
-    // Al cargar la página: si ya había un override de Ingreso guardado de
-    // antes, aplicarlo a DATA antes del primer pintado para que "Detalle
-    // mes a mes" y el gráfico arranquen ya sincronizados.
-    let huboSyncIngresoInicial = false;
-    Object.keys(overrides).forEach(m => {
-      if (overrides[m].ingreso !== undefined && DATA.meses[m]) {
-        sincronizarIngresoDetalle(m);
-        huboSyncIngresoInicial = true;
-      }
-    });
-    if (huboSyncIngresoInicial) { recalcularSaldos(); renderChart(); renderTable(); }
-
-    const simTable = document.getElementById('sim-table');
-    let thead = '<thead><tr><th>Mes</th>' + CATEGORIAS.map(c => `<th>${c}</th>`).join('') +
-      '<th>Salida</th><th>Ingreso</th><th>Neto</th><th>Saldo</th></tr></thead>';
-
-    const filasHtml = meses.map(m => {
-      const info = DATA.meses[m];
-      const abreDesglose = info.proyectado || m === hoyMes;
-      const catCells = CATEGORIAS.map(c => {
-        const attrs = abreDesglose
-          ? ' data-abre-desglose="1" title="Clic para ver o cargar el desglose de este gasto proyectado"'
-          : ' data-abre-detalle="1" title="Mes cerrado, no editable — clic para ver el detalle (igual al Detalle mes a mes)"';
-        return `<td class="sim-input-cell"><input class="sim-input" type="number" step="1" readonly data-mes="${m}" data-cat="${c}"${attrs} value="${Math.round(valorActual(m, c))}"></td>`;
-      }).join('');
-      return `<tr data-mes-row="${m}" class="${m === hoyMes ? 'current-row' : ''}">
-        <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${m === hoyMes ? ' <span class="current-pill">hoy</span>' : ''}</td>
-        ${catCells}
-        <td class="num total-col" data-out="salida">—</td>
-        <td class="sim-input-cell"><input class="sim-input" type="number" step="1" data-mes="${m}" data-ingreso="1" value="${Math.round(ingresoActual(m))}"></td>
-        <td class="num" data-out="neto">—</td>
-        <td class="num total-col" data-out="saldo">—</td>
-      </tr>`;
-    }).join('');
-
-    simTable.innerHTML = thead + '<tbody>' + filasHtml + '</tbody>';
-
-    function recalcular() {
-      let saldo = saldoInicialVal;
-      meses.forEach(m => {
-        const salida = CATEGORIAS.reduce((s, c) => s + valorActual(m, c), 0);
-        const ingreso = ingresoActual(m);
-        const neto = ingreso - salida;
-        saldo += neto;
-        const row = simTable.querySelector(`tr[data-mes-row="${m}"]`);
-        if (!row) return;
-        row.querySelector('[data-out="salida"]').textContent = fmt(salida);
-        const netoEl = row.querySelector('[data-out="neto"]');
-        netoEl.textContent = fmt(neto);
-        netoEl.style.color = neto >= 0 ? 'var(--good)' : 'var(--critical)';
-        row.querySelector('[data-out="saldo"]').textContent = fmt(saldo);
-      });
-    }
-
-    function marcarEstados() {
-      simTable.querySelectorAll('.sim-input').forEach(inp => {
-        const m = inp.dataset.mes;
-        const esIngreso = !!inp.dataset.ingreso;
-        const def = esIngreso ? defaults[m].ingreso : defaults[m].categorias[inp.dataset.cat];
-        const real = esIngreso ? esReal[m].ingreso : esReal[m].categorias[inp.dataset.cat];
-        const colocado = esIngreso ? esColocado[m].ingreso : esColocado[m].categorias[inp.dataset.cat];
-        const cambiado = Number(inp.value) !== Math.round(def);
-        inp.classList.toggle('edited', cambiado);
-        inp.classList.toggle('real-data', !cambiado && real);
-        inp.classList.toggle('colocado', !cambiado && colocado);
-      });
-    }
-
-    simTable.addEventListener('input', (ev) => {
-      const inp = ev.target;
-      if (!inp.classList.contains('sim-input')) return;
-      const m = inp.dataset.mes;
-      const val = inp.value === '' ? 0 : Number(inp.value);
-      if (!overrides[m]) overrides[m] = { categorias: {} };
-      if (inp.dataset.ingreso) {
-        overrides[m].ingreso = val;
-      } else {
-        if (!overrides[m].categorias) overrides[m].categorias = {};
-        overrides[m].categorias[inp.dataset.cat] = val;
-      }
-      // limpiar overrides vacíos para no ensuciar el localStorage
-      Object.keys(overrides).forEach(k => {
-        const o = overrides[k];
-        const catsIguales = CATEGORIAS.every(c =>
-          o.categorias?.[c] === undefined || o.categorias[c] === Math.round(defaults[k].categorias[c])
-        );
-        const ingresoIgual = o.ingreso === undefined || o.ingreso === Math.round(defaults[k].ingreso);
-        if (catsIguales && ingresoIgual) delete overrides[k];
-      });
-      guardar();
-      recalcular();
-      marcarEstados();
-      actualizarHint();
-      if (inp.dataset.ingreso) {
-        sincronizarIngresoDetalle(m);
-        recalcularSaldos();
-        renderChart();
-        renderTable();
-      }
-    });
-
-    simTable.addEventListener('click', (ev) => {
-      const inpDesglose = ev.target.closest('.sim-input[data-abre-desglose]');
-      if (inpDesglose) { openDrilldownProyectado(inpDesglose.dataset.cat, inpDesglose.dataset.mes); return; }
-      const inpDetalle = ev.target.closest('.sim-input[data-abre-detalle]');
-      if (inpDetalle) { openDrilldown(inpDetalle.dataset.cat, inpDetalle.dataset.mes); return; }
-    });
-
-    // ---------- tooltip con el detalle de cada ítem, al pasar el mouse ----------
-    // Un solo fetch de toda la colección al cargar la página (en vez de una
-    // consulta por celda al pasar el mouse) para que el tooltip aparezca al
-    // instante. window.actualizarCacheDesglose la mantiene al día cuando se
-    // carga/borra algo desde la pantalla de desglose.
-    let desgloseCache = {};
-    // No se auto-invoca acá: en este punto del script "dbInit" (definida
-    // más abajo) todavía no existe -- referenciarla ahora tiraría
-    // "Cannot access before initialization". window.cargarCacheDesglose
-    // queda lista para que la llame el bootstrap del final del script,
-    // una vez que dbInit ya está declarada.
-    window.cargarCacheDesglose = async () => {
-      await dbInit;
-      if (!db) return;
-      try {
-        const r = await fetch('/api/desglose_proyectado');
-        const items = r.ok ? await r.json() : [];
-        items.forEach(data => {
-          const key = data.mes + '|' + data.categoria;
-          (desgloseCache[key] = desgloseCache[key] || []).push(data);
-        });
-      } catch (e) {}
-    };
-    window.actualizarCacheDesglose = (mes, categoria, items) => {
-      desgloseCache[mes + '|' + categoria] = items;
-    };
-    window.sumDesglose = (mes, categoria) =>
-      (desgloseCache[mes + '|' + categoria] || []).reduce((s, it) => s + (Number(it.monto) || 0), 0);
-
-    function tooltipDesgloseHtml(mes, categoria) {
-      const reales = detalle.filter(it => it.categoria === categoria && it.mes === mes);
-      const manuales = desgloseCache[mes + '|' + categoria] || [];
-      if (!reales.length && !manuales.length) return null;
-      const filas = reales.map(it => `${escHtml(it.descripcion)}: <b>${fmtMoney(it.monto)}</b>`)
-        .concat(manuales.map(it => `${escHtml(it.descripcion)}: <b>${fmtMoney(Number(it.monto) || 0)}</b>`));
-      return filas.join('<br>');
-    }
-
-    simTable.addEventListener('mousemove', (ev) => {
-      const inp = ev.target.closest('.sim-input[data-abre-desglose], .sim-input[data-abre-detalle]');
-      const html = inp ? tooltipDesgloseHtml(inp.dataset.mes, inp.dataset.cat) : null;
-      if (!html) { tooltip.style.opacity = '0'; return; }
-      tooltip.style.opacity = '1';
-      tooltip.style.left = ev.clientX + 'px';
-      tooltip.style.top = (ev.clientY - 10) + 'px';
-      tooltip.innerHTML = html;
-    });
-    simTable.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
-
-    // Permite que aplicarGastoProyectado (definida más arriba) avise acá cuando
-    // se carga/borra un gasto proyectado de cualquier mes desde la pantalla de
-    // desglose, para que esta grilla muestre el valor actualizado sin recargar.
-    window.refrescarSimuladorMes = (mes, cat) => {
-      if (!defaults[mes]) return;
-      defaults[mes].categorias[cat] = DATA.meses[mes].categorias[cat] || 0;
-      esColocado[mes].categorias[cat] = esColocado[mes].categorias[cat] ||
-        Math.abs(DATA.meses[mes].categorias[cat] - (categoriasBaseTodos[mes][cat] || 0)) > 0.5;
-      const ov = overrides[mes];
-      const tieneOverride = ov && ov.categorias && ov.categorias[cat] !== undefined;
-      if (!tieneOverride) {
-        const inp = simTable.querySelector(`.sim-input[data-mes="${mes}"][data-cat="${cat}"]`);
-        if (inp) inp.value = Math.round(defaults[mes].categorias[cat]);
-      }
-      recalcular();
-      marcarEstados();
-    };
-
-    document.getElementById('sim-reset').addEventListener('click', () => {
-      const mesesConIngresoOverride = Object.keys(overrides).filter(m => overrides[m].ingreso !== undefined);
-      overrides = {};
-      try { localStorage.removeItem(SIM_KEY); } catch {}
-      simTable.querySelectorAll('.sim-input').forEach(inp => {
-        const m = inp.dataset.mes;
-        inp.value = inp.dataset.ingreso
-          ? Math.round(defaults[m].ingreso)
-          : Math.round(defaults[m].categorias[inp.dataset.cat]);
-      });
-      recalcular();
-      marcarEstados();
-      actualizarHint();
-      if (mesesConIngresoOverride.length) {
-        mesesConIngresoOverride.forEach(sincronizarIngresoDetalle);
-        recalcularSaldos();
-        renderChart();
-        renderTable();
-      }
-    });
-
-    recalcular();
-    marcarEstados();
-    actualizarHint();
-  })();
 
   // ---------- pestañas: Flujo de Dinero / Contabilidad ----------
   // Se recuerda la última pestaña elegida (localStorage, por navegador) para
@@ -2320,8 +1960,8 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   // (categorias_fuente "comprometido"/"comprometido+real") pasa a ser piso
   // real (sumReal, de Odoo, no cambia acá) + la suma de las cuotas que
   // queden -- se actualiza DATA y categoriasBaseTodos para que "Detalle mes
-  // a mes", el gráfico y el Simulador lo reflejen igual que un gasto
-  // proyectado (ver aplicarGastoProyectado).
+  // a mes" y el gráfico lo reflejen igual que un gasto proyectado (ver
+  // aplicarGastoProyectado).
   function aplicarComprometidoActualizado(mes, categoria, sumReal, nuevosItems) {
     const sumComprometido = nuevosItems.reduce((s, it) => s + (Number(it.monto) || 0), 0);
     const nuevoTotal = sumReal + sumComprometido;
@@ -2333,7 +1973,61 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     recalcularSaldos();
     renderChart();
     renderTable();
-    if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(mes, categoria);
+  }
+
+  // ---------- Ingreso operativo: carga/edición directa desde "Detalle mes a mes" ----------
+  // El Ingreso siempre sale de ingresos_manuales (nunca se simula, en ningún
+  // mes -- real, en curso o proyectado), así que acá no hay distinción
+  // "simulado vs comprometido" como en las categorías de costo: solo
+  // "cargado" o "sin dato".
+  function aplicarIngresoActualizado(mes, monto) {
+    const info = DATA.meses[mes];
+    const extra = info.ingreso_extra || 0;
+    info.ingreso_operativo = monto;
+    info.ingreso = monto + extra;
+    info.neto = (info.salida !== null && info.salida !== undefined) ? info.ingreso - info.salida : null;
+    recalcularSaldos();
+    renderChart();
+    renderTable();
+  }
+
+  function abrirEditorIngreso(mes) {
+    const info = DATA.meses[mes];
+    const periodo = mesLabel(mes) + ' de ' + mes.slice(0, 4) +
+      (mes === hoyMes ? ' — mes en curso' : (info.proyectado ? ' — proyectado' : ''));
+    const valorActual = (info.ingreso_operativo !== null && info.ingreso_operativo !== undefined) ? info.ingreso_operativo : '';
+
+    document.getElementById('detail-sw').style.background = 'var(--ink-soft)';
+    document.getElementById('detail-title').textContent = 'Ingreso operativo';
+    document.getElementById('detail-period').textContent = periodo;
+    document.getElementById('detail-count').textContent = '';
+    document.getElementById('detail-total').textContent = valorActual !== '' ? fmtMoney(valorActual) : '—';
+    document.getElementById('detail-groups').innerHTML = `
+      <div class="group">
+        <div class="group-head"><span>Ingreso mensual</span></div>
+        <div class="add-item-form" style="padding-top:14px;">
+          <input type="number" id="ingreso-edit-monto" placeholder="Monto" step="1" value="${valorActual}" style="flex:1;">
+          <button type="button" id="ingreso-edit-btn">Guardar</button>
+        </div>
+        <div class="db-note">Mismo dato que "Carga manual" más abajo (y que la pestaña Contabilidad) — se guarda al instante.</div>
+      </div>`;
+    showDetailView();
+
+    document.getElementById('ingreso-edit-btn').addEventListener('click', async () => {
+      const raw = document.getElementById('ingreso-edit-monto').value.trim();
+      if (raw === '') return;
+      const monto = Number(raw);
+      if (isNaN(monto)) return;
+      try {
+        await fetch('/manual/ingreso_mensual', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({mes, monto}),
+        });
+        aplicarIngresoActualizado(mes, monto);
+        showDashboardView();
+      } catch (e) { alert('No se pudo guardar: ' + (e.message || e.code || 'error')); }
+    });
   }
 
   async function openDrilldownProyectado(categoria, mes) {
@@ -2496,7 +2190,6 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
         if (!sumManual) return;
         info.categorias[cat] = (categoriasBaseTodos[m][cat] || 0) + sumManual;
         cambioEsteMes = true;
-        if (window.refrescarSimuladorMes) window.refrescarSimuladorMes(m, cat);
       });
       if (cambioEsteMes) {
         info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
