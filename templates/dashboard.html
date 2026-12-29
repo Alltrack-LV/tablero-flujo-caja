@@ -521,7 +521,7 @@
   }
 
   /* ---------- clickable drill-down affordances ---------- */
-  .seg, .legend-item, td.drill, tfoot td.drill {
+  .seg, .legend-item, td.drill, tfoot td.drill, td.drill-proyectado {
     cursor: pointer;
   }
   .legend-item {
@@ -532,11 +532,11 @@
   .legend-item:hover {
     background: var(--surface-2);
   }
-  td.drill, tfoot td.drill {
+  td.drill, tfoot td.drill, td.drill-proyectado {
     position: relative;
     transition: background 0.1s ease;
   }
-  td.drill:hover, tfoot td.drill:hover {
+  td.drill:hover, tfoot td.drill:hover, td.drill-proyectado:hover {
     background: var(--surface-2);
   }
   .seg {
@@ -1592,7 +1592,9 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
           return `<td class="num ${colocado ? 'cell-colocado' : 'cell-dim'}" title="${titulo}">${val ? fmt(val) : '—'}</td>`;
         }
         if (esCorriente) {
-          return `<td class="num ${val ? '' : 'cell-dim'}" title="Cargá el desglose desde Simulación de escenarios, más abajo">${val ? fmt(val) : '—'}</td>`;
+          const clsCorriente = val ? 'num drill-proyectado' : 'num cell-dim';
+          const attrsCorriente = val ? ` data-cat="${c}" data-mes="${m}"` : '';
+          return `<td class="${clsCorriente}" title="${val ? 'Clic para ver el detalle' : 'Cargá el desglose desde Simulación de escenarios, más abajo'}"${attrsCorriente}>${val ? fmt(val) : '—'}</td>`;
         }
         const cls = val ? 'num drill' : 'num cell-dim';
         return `<td class="${cls}" data-cat="${c}" data-mes="${m}">${val ? fmt(val) : '—'}</td>`;
@@ -1628,6 +1630,9 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
 
     table.querySelectorAll('td.drill').forEach(td => {
       td.addEventListener('click', () => openDrilldown(td.dataset.cat, td.dataset.mes || null));
+    });
+    table.querySelectorAll('td.drill-proyectado').forEach(td => {
+      td.addEventListener('click', () => openDrilldownProyectado(td.dataset.cat, td.dataset.mes));
     });
   }
   renderTable();
