@@ -400,7 +400,7 @@
   tbody td { border-bottom: 1px solid var(--border); color: var(--ink-soft); }
   tbody tr:last-child td { border-bottom: none; }
   tbody td:first-child { color: var(--ink); font-weight: 600; font-family: "Roboto", sans-serif; }
-  td.total-col { color: var(--ink); font-weight: 600; }
+  td.total-col { color: var(--ink); font-weight: 700; }
   tfoot td {
     border-top: 1px solid var(--border-strong);
     font-weight: 700;
@@ -1528,7 +1528,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     CATEGORIAS.forEach(c => totalesPorCategoria[c] = 0);
     let totalSalidaCompleto = 0, totalIngresoCompleto = 0, algunIngresoCompleto = false;
 
-    let thead = '<thead><tr><th>Mes</th>' + CATEGORIAS.map(c => `<th>${c}</th>`).join('') + '<th>Salida</th><th>Ingreso</th><th>Neto</th><th>Saldo</th></tr></thead>';
+    let thead = '<thead><tr><th>Mes</th><th>Ingreso</th>' + CATEGORIAS.map(c => `<th>${c}</th>`).join('') + '<th>Salida</th><th>Neto</th><th>Saldo</th></tr></thead>';
     let tbodyRows = meses.map(m => {
       const info = DATA.meses[m];
       const fuentes = info.categorias_fuente || {};
@@ -1567,9 +1567,9 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       const tituloIngreso = ingresoTieneDato ? 'Clic para editar el ingreso' : 'Clic para cargar el ingreso';
       return `<tr class="${info.proyectado ? 'projected-row' : ''}${esCorriente ? ' current-row' : ''}">
         <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${esCorriente ? ' <span class="current-pill">hoy</span>' : ''}</td>
+        <td class="num total-col ingreso-drill ${ingresoTieneDato ? 'cell-colocado' : 'cell-dim'}" title="${tituloIngreso}" data-mes="${m}">${ingresoTieneDato ? fmt(ingreso) : '-'}</td>
         ${cells}
         <td class="num total-col ${info.salida ? '' : 'cell-dim'}">${info.salida ? fmt(info.salida) : '—'}</td>
-        <td class="num ingreso-drill ${ingresoTieneDato ? 'cell-colocado' : 'cell-dim'}" title="${tituloIngreso}" data-mes="${m}">${ingresoTieneDato ? fmt(ingreso) : '-'}</td>
         <td class="num ${neto === null ? 'cell-dim' : ''}" style="${neto !== null && !info.proyectado ? 'color:' + (neto >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${neto === null ? '—' : fmt(neto)}</td>
         <td class="num total-col ${saldo === null ? 'cell-dim' : ''}">${saldo === null ? '-' : fmt(saldo)}</td>
       </tr>`;
@@ -1578,9 +1578,9 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
     const ultimoSaldo = [...meses].reverse().map(m => DATA.meses[m].saldo).find(s => s !== null && s !== undefined);
 
     let tfoot = `<tfoot><tr><td>Total ciclo *</td>` +
+      `<td class="num total-col">${algunIngresoCompleto ? fmt(totalIngresoCompleto) : '-'}</td>` +
       CATEGORIAS.map(c => `<td class="num">${totalesPorCategoria[c] ? fmt(totalesPorCategoria[c]) : '—'}</td>`).join('') +
-      `<td class="num">${fmt(totalSalidaCompleto)}</td>` +
-      `<td class="num">${algunIngresoCompleto ? fmt(totalIngresoCompleto) : '-'}</td>` +
+      `<td class="num total-col">${fmt(totalSalidaCompleto)}</td>` +
       `<td class="num">${algunIngresoCompleto ? fmt(totalIngresoCompleto - totalSalidaCompleto) : '—'}</td>` +
       `<td class="num">${ultimoSaldo !== undefined ? fmt(ultimoSaldo) : '-'}</td>` +
       `</tr></tfoot>`;
