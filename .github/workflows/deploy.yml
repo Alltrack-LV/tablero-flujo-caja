@@ -1,0 +1,22 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 136.80.75.170
+          username: alltrack
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /home/alltrack/odoo/tablero
+            git pull origin main
+            venv/bin/pip install -r requirements.txt --quiet
+            sudo systemctl restart tablero
+            echo "Deploy completado: $(date)"
