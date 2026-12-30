@@ -437,6 +437,11 @@
     border-radius: 5px;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   }
+  .cell-ingreso-colocado {
+    color: var(--ink) !important;
+    font-style: normal;
+    font-weight: 700;
+  }
   .legend-swatch-inline {
     display: inline-block;
     width: 11px; height: 11px;
@@ -1288,13 +1293,22 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
   // (proyectados): una categoría sin nada comprometido ni cargado a mano
   // pasa a 0 en vez de mostrar el promedio estadístico -- así los dos
   // lugares del tablero muestran siempre el mismo número para la misma
-  // celda.
+  // celda. "simulado+real" también descarta el promedio acá y se queda
+  // solo con el piso real (mismo criterio que pintarProyectado/
+  // baseParaGastoProyectado más abajo) -- si no, la celda grande mostraba
+  // promedio+real mientras el desglose al hacer clic mostraba solo el real,
+  // dos números distintos para la misma celda.
   meses.forEach(m => {
     const info = DATA.meses[m];
     if (!info.proyectado) return;
     const fuentes = info.categorias_fuente || {};
     CATEGORIAS.forEach(c => {
       if (fuentes[c] === 'simulado') info.categorias[c] = 0;
+      else if (fuentes[c] === 'simulado+real') {
+        info.categorias[c] = (DATA.detalle || [])
+          .filter(it => it.categoria === c && it.mes === m)
+          .reduce((s, it) => s + it.monto, 0);
+      }
     });
     info.salida = CATEGORIAS.reduce((s, c) => s + (info.categorias[c] || 0), 0);
     if (info.ingreso !== null && info.ingreso !== undefined) info.neto = info.ingreso - info.salida;
@@ -1567,7 +1581,7 @@ const DATA_CONTABILIDAD = {{ datos_contabilidad | tojson }};
       const tituloIngreso = ingresoTieneDato ? 'Clic para editar el ingreso' : 'Clic para cargar el ingreso';
       return `<tr class="${info.proyectado ? 'projected-row' : ''}${esCorriente ? ' current-row' : ''}">
         <td>${mesLabel(m)}${info.proyectado ? ' *' : ''}${esCorriente ? ' <span class="current-pill">hoy</span>' : ''}</td>
-        <td class="num total-col ingreso-drill ${ingresoTieneDato ? 'cell-colocado' : 'cell-dim'}" title="${tituloIngreso}" data-mes="${m}">${ingresoTieneDato ? fmt(ingreso) : '-'}</td>
+        <td class="num total-col ingreso-drill ${ingresoTieneDato ? 'cell-ingreso-colocado' : 'cell-dim'}" title="${tituloIngreso}" data-mes="${m}">${ingresoTieneDato ? fmt(ingreso) : '-'}</td>
         ${cells}
         <td class="num total-col ${info.salida ? '' : 'cell-dim'}">${info.salida ? fmt(info.salida) : '—'}</td>
         <td class="num ${neto === null ? 'cell-dim' : ''}" style="${neto !== null && !info.proyectado ? 'color:' + (neto >= 0 ? 'var(--good)' : 'var(--critical)') : ''}">${neto === null ? '—' : fmt(neto)}</td>
