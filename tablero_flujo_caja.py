@@ -36,6 +36,14 @@ Dos fuentes de "gasto categorizado" conviven en esta instancia:
    automático no captura (ej. un mes ya cerrado, donde no hay otro
    mecanismo de carga manual en "Flujo de Dinero"). Se SUMA a lo que ya
    haya para esa combinación mes+Impuestos, nunca lo reemplaza.
+
+   EXCEPCIÓN (diario Otros Gastos-Dirección, cambio 2026-12-31): "Sueldos"
+   se paga un mes vencido (el sueldo "de noviembre" sale de la cuenta en
+   diciembre), así que su fecha también se corre +1 mes -- ver
+   `DESFASAJE_MESES_PAGO_SUELDO`. El primer mes del ciclo (el sueldo del mes
+   anterior al inicio del ciclo) queda afuera de este cálculo porque el
+   filtro `fecha_desde` de la consulta a Odoo ya excluye ese asiento de
+   origen -- el usuario lo carga a mano desde la grilla en ese caso.
 2. Diario Purchases (facturas de proveedor, move_type in_invoice/in_refund):
    el MONTO sigue siendo base caja -- lo efectivamente pagado hasta hoy
    (amount_total_signed - amount_residual_signed), nunca lo facturado
@@ -174,6 +182,26 @@ DESFASAJE_MESES_PAGO_IMPUESTO = {
 }
 DESFASAJE_MESES_PAGO_IMPUESTO_DEFAULT = 1
 
+# Los sueldos se pagan un mes vencido: el asiento "de noviembre" (fecha del
+# documento en Odoo, mes trabajado) en realidad sale de la cuenta en
+# diciembre -- criterio dado por el usuario (2026-12-31). Sin este desfasaje
+# el gasto se imputaba un mes antes de cuando realmente se paga. OJO: el
+# primer mes del ciclo (ej. "sep 26") no puede salir de este cálculo -- el
+# sueldo que le correspondería (el de agosto, mes anterior al inicio del
+# ciclo) nunca se trae porque el propio filtro `fecha_desde` de la consulta a
+# Odoo lo excluye; el usuario lo carga a mano desde la grilla para ese caso.
+DESFASAJE_MESES_PAGO_SUELDO = 1
+
+
+def sumar_meses(fecha: str, cantidad_meses: int) -> str:
+    """'YYYY-MM-01' corrido `cantidad_meses` meses a partir del mes de
+    `fecha` (que puede venir como 'YYYY-MM' o 'YYYY-MM-DD')."""
+    anio, mes = (int(x) for x in fecha[:7].split("-"))
+    mes_total = (mes - 1) + cantidad_meses
+    anio_real = anio + mes_total // 12
+    mes_real = mes_total % 12 + 1
+    return f"{anio_real:04d}-{mes_real:02d}-01"
+
 
 def fecha_real_pago_impuesto(periodo_fiscal, sub_tipo_costo: str, fecha_asiento: str) -> str:
     """Fecha real de pago de un impuesto (diario Impuestos), a partir de su
@@ -182,12 +210,8 @@ def fecha_real_pago_impuesto(periodo_fiscal, sub_tipo_costo: str, fecha_asiento:
     comportamiento que antes de este cambio)."""
     if not periodo_fiscal or not PERIODO_VALIDO.match(periodo_fiscal):
         return fecha_asiento
-    anio, mes = (int(x) for x in periodo_fiscal.split("-"))
     desfasaje = DESFASAJE_MESES_PAGO_IMPUESTO.get(sub_tipo_costo, DESFASAJE_MESES_PAGO_IMPUESTO_DEFAULT)
-    mes_total = (mes - 1) + desfasaje
-    anio_real = anio + mes_total // 12
-    mes_real = mes_total % 12 + 1
-    return f"{anio_real:04d}-{mes_real:02d}-01"
+    return sumar_meses(periodo_fiscal, desfasaje)
 
 
 def ciclo_fiscal_actual(hoy=None):
@@ -341,13 +365,16 @@ def traer_cash_directo(execute, fecha_desde: str):
             monto = -monto
         sub_categoria = m["x_studio_sub_tipo_costo_1"][1] if m["x_studio_sub_tipo_costo_1"] else None
         journal = m["journal_id"][1] if m["journal_id"] else None
+        categoria = categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"])
         fecha = m["date"]
         if journal == "Impuestos":
             fecha = fecha_real_pago_impuesto(m["x_studio_periodo_fiscal"], sub_categoria, m["date"])
+        elif categoria == "Sueldos":
+            fecha = sumar_meses(m["date"], DESFASAJE_MESES_PAGO_SUELDO)
         eventos.append({
             "fecha": fecha,
             "monto": monto,
-            "categoria": categoria_de_move(m["x_studio_costo_tipo"], m["x_studio_sub_tipo_costo_1"]),
+            "categoria": categoria,
             "sub_categoria": sub_categoria,
             "descripcion": descripcion_de_move(m),
             "partner": partner_de_move(m),
