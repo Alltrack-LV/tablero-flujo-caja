@@ -29,10 +29,6 @@ import tablero_flujo_caja as tfc
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(CARPETA, ".env"))
 CATEGORIAS_FLUJO = tfc.CATEGORIAS_ORDEN
-SUB_CATEGORIAS_IMPUESTOS = [
-    "Cargas Sociales", "IVA", "IIBB", "CEC", "INACAP", "FAECYS", "OSECAC",
-    "Anticipo Ganancias", "Ganancias", "Autónomos", "Rentas (DGR)", "Otro",
-]
 
 app = Flask(__name__)
 app.secret_key = os.environ["TABLERO_SECRET_KEY"]
@@ -108,14 +104,8 @@ def dashboard():
         datos_contabilidad=datos_contabilidad,
         sin_datos=datos_flujo is None or datos_contabilidad is None,
         ultimos_sync=db.ultimos_sync(5),
-        categorias_flujo=CATEGORIAS_FLUJO,
-        ingresos_manuales=sorted(db.cargar_ingresos_manuales().items()),
         saldo_inicial_valor=saldo_inicial_valor,
         saldo_inicial_fecha=saldo_inicial_fecha,
-        ingresos_extraordinarios=db.cargar_ingresos_extraordinarios(),
-        salida_proyectada=db.cargar_salida_proyectada(),
-        impuestos_manuales=db.cargar_impuestos_manuales(),
-        sub_categorias_impuestos=SUB_CATEGORIAS_IMPUESTOS,
         retenciones_f2051=sorted(db.cargar_retenciones_f2051().items()),
         vep_iva_f2051=sorted(db.cargar_vep_iva_f2051().items()),
         impuestos_debito_credito=db.cargar_impuestos_debito_credito_detalle(),
@@ -158,89 +148,6 @@ def manual_saldo_inicial():
     monto = float(request.form["monto"])
     db.guardar_saldo_inicial(ciclo, fecha, monto)
     flash(f"Saldo inicial del ciclo {ciclo} guardado.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-# ---- carga manual: ingresos extraordinarios ------------------------------
-
-@app.post("/manual/ingreso_extra")
-@login_required
-def manual_ingreso_extra():
-    fecha = request.form["fecha"]
-    descripcion = request.form["descripcion"].strip()
-    monto = float(request.form["monto"])
-    db.agregar_ingreso_extraordinario(fecha, descripcion, monto)
-    flash("Ingreso extraordinario agregado.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-@app.post("/manual/ingreso_extra/<int:id_>/eliminar")
-@login_required
-def manual_ingreso_extra_eliminar(id_):
-    db.eliminar_ingreso_extraordinario(id_)
-    flash("Ingreso extraordinario eliminado.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-# ---- carga manual: salida proyectada ("comprometido") --------------------
-
-@app.post("/manual/salida_proyectada")
-@login_required
-def manual_salida_proyectada():
-    mes = request.form["mes"]
-    categoria = request.form["categoria"]
-    if categoria not in CATEGORIAS_FLUJO:
-        abort(400)
-    descripcion = request.form["descripcion"].strip()
-    monto = float(request.form["monto"])
-    db.agregar_salida_proyectada(mes, categoria, descripcion, monto)
-    flash("Salida comprometida agregada. Tocá \"Recalcular ahora\" para verla reflejada.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-@app.post("/manual/salida_proyectada/<int:id_>/eliminar")
-@login_required
-def manual_salida_proyectada_eliminar(id_):
-    db.eliminar_salida_proyectada(id_)
-    flash("Salida comprometida eliminada.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-@app.post("/manual/salida_proyectada/<int:id_>/editar")
-@login_required
-def manual_salida_proyectada_editar(id_):
-    mes = request.form["mes"]
-    categoria = request.form["categoria"]
-    if categoria not in CATEGORIAS_FLUJO:
-        abort(400)
-    descripcion = request.form["descripcion"].strip()
-    monto = float(request.form["monto"])
-    db.editar_salida_proyectada(id_, mes, categoria, descripcion, monto)
-    flash("Salida comprometida actualizada. Tocá \"Recalcular ahora\" para verla reflejada.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-# ---- carga manual: Impuestos (ajuste aditivo, Flujo de Dinero) -----------
-
-@app.post("/manual/impuesto_flujo")
-@login_required
-def manual_impuesto_flujo():
-    mes = request.form["mes"]
-    sub_categoria = request.form["sub_categoria"]
-    if sub_categoria not in SUB_CATEGORIAS_IMPUESTOS:
-        abort(400)
-    descripcion = request.form.get("descripcion", "").strip()
-    monto = float(request.form["monto"])
-    db.agregar_impuesto_manual(mes, sub_categoria, descripcion, monto)
-    flash("Impuesto agregado. Tocá \"Recalcular ahora\" para verlo reflejado.", "ok")
-    return redirect(url_for("dashboard"))
-
-
-@app.post("/manual/impuesto_flujo/<int:id_>/eliminar")
-@login_required
-def manual_impuesto_flujo_eliminar(id_):
-    db.eliminar_impuesto_manual(id_)
-    flash("Impuesto eliminado.", "ok")
     return redirect(url_for("dashboard"))
 
 
@@ -316,11 +223,47 @@ def api_desglose_proyectado_delete(id_):
     return "", 204
 
 
+@app.get("/api/ingreso_extra")
+@login_required
+def api_ingreso_extra_get():
+    items = db.cargar_ingresos_extraordinarios()
+    mes = request.args.get("mes")
+    if mes:
+        items = [it for it in items if it["fecha"][:7] == mes]
+    return items
+
+
+@app.post("/api/ingreso_extra")
+@login_required
+def api_ingreso_extra_post():
+    data = request.get_json(force=True)
+    id_ = db.agregar_ingreso_extraordinario(data["fecha"], data.get("descripcion", ""), float(data["monto"]))
+    return {"id": id_}, 201
+
+
+@app.delete("/api/ingreso_extra/<int:id_>")
+@login_required
+def api_ingreso_extra_delete(id_):
+    db.eliminar_ingreso_extraordinario(id_)
+    return "", 204
+
+
 @app.get("/api/salida_proyectada")
 @login_required
 def api_salida_proyectada_get():
     items = db.cargar_salida_proyectada(request.args.get("mes"), request.args.get("categoria"))
     return [_item_a_dict(it) for it in items]
+
+
+@app.post("/api/salida_proyectada")
+@login_required
+def api_salida_proyectada_post():
+    data = request.get_json(force=True)
+    categoria = data["categoria"]
+    if categoria not in CATEGORIAS_FLUJO:
+        abort(400)
+    id_ = db.agregar_salida_proyectada(data["mes"], categoria, data.get("descripcion", ""), float(data["monto"]))
+    return {"id": id_}, 201
 
 
 @app.put("/api/salida_proyectada/<int:id_>")
