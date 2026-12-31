@@ -12,23 +12,20 @@ ESTADO_PROYECTO.md):
 
 - Ingresos: igual que "Flujo de Dinero" (`datos_tablero.json`, campo
   `ingreso` por mes).
-- Otros Gastos: total en pesos de TODAS las facturas del diario "Purchases"
-  de cada mes (cambio 2026-12-28, a pedido del usuario -- reemplaza a las
-  dos columnas que había antes: "Gastos", 100% carga manual sin ninguna
-  fuente en Odoo, y "Otros Gastos", automática pero limitada a las
-  facturas en USD; ahora es una sola columna automática con el total de
-  gastos del mes, sin carga manual). Las facturas en pesos se suman
-  directo (`amount_total_signed`, ya en moneda de la compañía); las
-  facturas en USD (la única otra moneda que aparece en ese diario) se
-  convierten con la cotización de `res.currency.rate` vigente al último
-  día de ese mes (si el mes todavía no cerró -- ej. el actual -- se usa
-  la cotización más reciente disponible, con nota aclaratoria en el
-  tooltip) -- mismo criterio de conversión que ya usaba la columna vieja
-  para sus facturas en USD. Ya no se excluyen las facturas con Tipo de
-  Comprobante "Factura A" (hasta 2026-12-28 se excluían para que "Otros
-  Gastos" fuera solo lo no documentado -- esa distinción dejó de aplicar
-  porque ahora la columna es el total de gastos, no un resto). Ver
-  `traer_otros_gastos` (antes `traer_otros_gastos_usd`, solo USD).
+- Otros Gastos: 100% carga manual (cambio 2026-12-31, a pedido del
+  usuario). Entre el 2026-12-28 y esta fecha fue automática -- el total en
+  pesos de TODAS las facturas del diario "Purchases" de cada mes-- pero el
+  usuario señaló que hay facturas de gastos extra que fiscalmente cuentan
+  y nunca se cargan en Odoo, así que ese total automático se quedaba
+  corto. Vuelve a ser manual, tabla `contabilidad_manual_items`
+  (`db.cargar_contabilidad_manual_por_mes` / `agregar_contabilidad_manual_item`
+  / `eliminar_contabilidad_manual_item`) -- esa tabla ya existía de la
+  época de la vieja columna "Gastos + Percepciones" (ver más abajo) pero
+  había dejado de usarse; se vació su contenido viejo al reactivarla, para
+  no arrastrar cifras de un criterio distinto. Editable con un clic desde
+  la celda de "Contabilidad" (mismo mecanismo que "Gastos proyectados" en
+  "Flujo de Dinero") -- sin carga, queda "sin dato", nunca $0 (ver
+  `categorias_manuales`).
 - Sueldos: diario "Otros Gastos- Dirección", Sub Tipo Costo = "Sueldos",
   tomando SOLO la primera línea de cada asiento (el resto son "Adicional"/
   reintegros que no son sueldo real -- verificado por RPC, patrón 100%
@@ -98,17 +95,15 @@ Persistencia (migrado a SQLite, ver `db.py`): `retenciones_f2051.json` y
 `vep_iva_f2051.json` mencionados en este docstring ahora son tablas en
 `data/tablero.db`. El resultado ya no se escribe en
 `datos_contabilidad.json`: se guarda como snapshot en la tabla `snapshots`
-(origen "contabilidad"). La vieja columna manual "Gastos" guardaba sus
-ítems en la tabla `contabilidad_manual_items` -- esa tabla sigue existiendo
-con el historial ya cargado, pero dejó de usarse (ver columna "Otros
-Gastos" arriba).
+(origen "contabilidad"). La tabla `contabilidad_manual_items` (de la vieja
+columna "Gastos + Percepciones") volvió a estar en uso para "Otros
+Gastos" (ver arriba) -- su historial viejo se vació al reactivarla.
 
 Uso:
     python contabilidad.py            -> imprime resumen y guarda el snapshot
     python contabilidad.py --ciclo 2025-2026   -> fuerza un ciclo distinto al vigente
 """
 import argparse
-import calendar
 import datetime
 import os
 import re
@@ -145,9 +140,13 @@ IMPUESTOS_SUB_TIPO = {
 # Débito y Crédito, se arman aparte en construir_fuentes_mes).
 TEXTO_MANUAL_JSON = "Carga manual (contabilidad_manual.json)"
 FUENTE_FIJA = {
-    # "Otros Gastos" no tiene entrada fija acá -- se arma aparte en
-    # construir_fuentes_mes porque el texto depende de cuánto de ese mes
-    # fue en pesos vs. en USD (ver traer_otros_gastos).
+    # "Otros Gastos" pasó a ser 100% carga manual (cambio 2026-12-31, a
+    # pedido del usuario) -- hay facturas de gastos extra que fiscalmente
+    # cuentan pero nunca se cargan en Odoo, así que el total automático del
+    # diario "Purchases" se quedaba corto. Editable con un clic desde la
+    # celda de "Contabilidad" (mismo mecanismo que "Gastos proyectados" en
+    # "Flujo de Dinero"), tabla `contabilidad_manual_items`.
+    "Otros Gastos": TEXTO_MANUAL_JSON,
     "Sueldos": 'Diario "Otros Gastos- Dirección", Sub Tipo Costo = Sueldos (solo primera línea de cada asiento)',
     "Cargas Sociales": 'Diario "Impuestos", Sub Tipo Costo = Cargas Sociales Empleadores SICOSS',
     "VEP IIBB": 'Diario "Impuestos", Sub Tipo Costo = Ingresos Brutos',
@@ -164,7 +163,7 @@ def fmt_ar(monto: float) -> str:
     return f"{round(monto):,}".replace(",", ".")
 
 
-def construir_fuentes_mes(mes: str, vep_iva_f2051: dict, detalle: dict, otros_gastos: dict, retenciones_f2051: dict) -> dict:
+def construir_fuentes_mes(mes: str, vep_iva_f2051: dict, detalle: dict, retenciones_f2051: dict) -> dict:
     """{categoria: texto de tooltip} para un mes real. 'Ingresos' incluido aparte."""
     fuentes = dict(FUENTE_FIJA)
 
@@ -179,31 +178,6 @@ def construir_fuentes_mes(mes: str, vep_iva_f2051: dict, detalle: dict, otros_ga
         fuentes["Impuestos al Debito y Credito"] = f"Resúmenes bancarios y MercadoPago (impuesto Ley 25413) — {partes}"
     else:
         fuentes["Impuestos al Debito y Credito"] = TEXTO_MANUAL_JSON
-
-    og = otros_gastos.get(mes)
-    if og:
-        partes_og = []
-        if og["monto_pesos"]:
-            partes_og.append(f'${fmt_ar(og["monto_pesos"])} en pesos')
-        if og["usd"]:
-            etiqueta_fecha = (
-                f'última cotización disponible, {og["fecha_rate"]} — el mes todavía no cerró'
-                if og["aprox"] else f'cotización al {og["fecha_rate"]}'
-            )
-            partes_og.append(
-                f'USD {fmt_ar(og["usd"])} × ${fmt_ar(og["ars_por_usd"])} ({etiqueta_fecha}) '
-                f'= ${fmt_ar(og["usd"] * og["ars_por_usd"])}'
-            )
-        detalle_og = " + ".join(partes_og) if partes_og else "$0"
-        fuentes["Otros Gastos"] = (
-            f'Total de facturas del diario "Purchases": {detalle_og} = ${fmt_ar(og["monto"])} — '
-            "clic para ver cada factura"
-        )
-    else:
-        fuentes["Otros Gastos"] = (
-            'Total de facturas del diario "Purchases" (pesos sumados directo, '
-            "dólares convertidos a la cotización de fin de mes)"
-        )
 
     if mes in retenciones_f2051:
         fuentes["Retenciones"] = (
@@ -241,103 +215,6 @@ def cargar_retenciones_f2051() -> dict:
     neto de restituciones" del F.2051 de cada período. Solo informativo,
     ver docstring del módulo (no participa de Total Egresos)."""
     return {k: v for k, v in db.cargar_retenciones_f2051().items() if PERIODO_VALIDO.match(k)}
-
-
-USD_CURRENCY_ID = 1
-
-
-def traer_otros_gastos(execute, fecha_desde: str) -> dict:
-    """{mes: {"monto": ARS total, "monto_pesos": ARS de facturas en pesos,
-    "usd": USD de facturas en dólares (positivo), "ars_por_usd": cotización
-    usada para esa porción, "fecha_rate": "YYYY-MM-DD", "aprox": bool,
-    "items": [...]}} -- total en pesos de TODAS las facturas del diario
-    "Purchases" de cada mes (cambio 2026-12-28, ver docstring del módulo):
-    las facturas en pesos se suman directo (`amount_total_signed`, ya en
-    moneda de la compañía); las facturas en USD (la única otra moneda que
-    aparece en ese diario) se convierten con la cotización de
-    `res.currency.rate` vigente al último día de ese mes. `aprox`=True
-    cuando ese mes todavía no cerró y se usó la cotización más reciente
-    disponible en lugar de la del último día calendario (si ese mes no
-    tiene ninguna factura en USD, `usd`/`ars_por_usd`/`fecha_rate` quedan
-    en 0/None y `aprox` en False -- no hay nada que convertir). `items` es
-    el detalle factura por factura (mismo formato que los eventos de
-    `tablero_flujo_caja.traer_cash_directo`, ver JS `renderItemRow`) --
-    cada ítem en USD trae además su monto en dólares bajo `"usd"`.
-
-    Hasta 2026-12-28 esta función (entonces `traer_otros_gastos_usd`) solo
-    tomaba las facturas en USD y excluía las de Tipo de Comprobante
-    "Factura A" -- ver docstring del módulo, esa distinción dejó de
-    aplicar a pedido del usuario.
-    """
-    domain = [
-        ["state", "in", ["posted", "draft"]],
-        ["date", ">=", fecha_desde],
-        ["journal_id.name", "=", "Purchases"],
-    ]
-    campos = ["date", "amount_total_signed", "amount_total_in_currency_signed", "currency_id",
-              "partner_id", "ref", "name", "state"]
-    moves = execute("account.move", "search_read", [domain], {"fields": campos})
-    por_mes = {}
-    for m in moves:
-        mes = m["date"][:7]
-        por_mes.setdefault(mes, []).append(m)
-
-    rates_raw = execute(
-        "res.currency.rate", "search_read",
-        [[["currency_id", "=", USD_CURRENCY_ID]]],
-        {"fields": ["name", "rate"], "order": "name asc"},
-    )
-    rates = [(r["name"], r["rate"]) for r in rates_raw]
-
-    resultado = {}
-    for mes, moves_mes in por_mes.items():
-        anio, mes_num = int(mes[:4]), int(mes[5:7])
-        ultimo_dia = calendar.monthrange(anio, mes_num)[1]
-        limite = f"{anio:04d}-{mes_num:02d}-{ultimo_dia:02d}"
-        candidatos = [(n, r) for n, r in rates if n <= limite]
-        fecha_rate, ars_por_usd = (None, None)
-        if candidatos:
-            fecha_rate, rate = candidatos[-1]
-            ars_por_usd = 1 / rate
-
-        total_pesos = 0.0
-        total_usd = 0.0
-        items = []
-        for m in moves_mes:
-            es_usd = bool(m["currency_id"]) and m["currency_id"][0] == USD_CURRENCY_ID
-            if es_usd:
-                if ars_por_usd is None:
-                    continue  # sin cotización disponible para este mes -- no debería pasar
-                usd_item = m["amount_total_in_currency_signed"]
-                monto_item = usd_item * ars_por_usd
-                total_usd += usd_item
-            else:
-                monto_item = m["amount_total_signed"]
-                total_pesos += monto_item
-            items.append({
-                "fecha": m["date"],
-                "mes": mes,
-                "monto": abs(monto_item),
-                **({"usd": abs(usd_item)} if es_usd else {}),
-                "categoria": "Otros Gastos",
-                "sub_categoria": None,
-                "descripcion": tfc.descripcion_de_move(m),
-                "partner": tfc.partner_de_move(m),
-                "journal": "Purchases",
-                "id": m["id"],
-                "confirmado": m["state"] == "posted",
-            })
-
-        resultado[mes] = {
-            "monto": abs(total_pesos + total_usd * (ars_por_usd or 0)),
-            "monto_pesos": abs(total_pesos),
-            "usd": abs(total_usd),
-            "ars_por_usd": ars_por_usd,
-            "fecha_rate": fecha_rate,
-            "aprox": fecha_rate is not None and fecha_rate != limite,
-            "items": items,
-        }
-    return resultado
 
 
 def traer_sueldos_primer_renglon(execute, fecha_desde: str) -> list:
@@ -500,7 +377,7 @@ def main():
             f"No hay saldo inicial cargado para el ciclo {ciclo} -- cargarlo en el tablero antes de correr esto."
         )
 
-    otros_gastos = traer_otros_gastos(execute, fecha_desde)
+    otros_gastos_manual = db.cargar_contabilidad_manual_por_mes("Otros Gastos")
     sueldos_items = traer_sueldos_primer_renglon(execute, fecha_desde)
     sueldos_por_mes = {}
     for it in sueldos_items:
@@ -509,18 +386,13 @@ def main():
     prestamos_por_mes, prestamos_items = traer_prestamos(execute, fecha_desde)
 
     por_categoria = {
-        "Otros Gastos": {mes: v["monto"] for mes, v in otros_gastos.items()},
+        "Otros Gastos": otros_gastos_manual,
         "Sueldos": sueldos_por_mes,
         "Impuestos al Debito y Credito": impuestos_debito_credito,
         "Prestamos": prestamos_por_mes,
     }
     por_categoria.update(impuestos_por_categoria)
-    detalle_contabilidad = (
-        [it for v in otros_gastos.values() for it in v["items"]]
-        + sueldos_items
-        + prestamos_items
-        + impuestos_items
-    )
+    detalle_contabilidad = sueldos_items + prestamos_items + impuestos_items
     vep_iva_f2051 = cargar_vep_iva_f2051()
     if vep_iva_f2051:
         por_categoria["VEP IVA"] = {**por_categoria["VEP IVA"], **vep_iva_f2051}
@@ -534,7 +406,7 @@ def main():
         "fecha_desde": fecha_desde,
         "generado": datetime.datetime.now().isoformat(timespec="seconds"),
         "categorias_orden": CATEGORIAS_ORDEN,
-        "categorias_manuales": ["Impuestos al Debito y Credito", "Retenciones"],
+        "categorias_manuales": ["Otros Gastos", "Impuestos al Debito y Credito", "Retenciones"],
         "odoo_url": odoo_url,
         "saldo_inicial": {"valor": saldo_inicial, "fecha": saldo_fecha},
         "detalle": detalle_contabilidad,
@@ -582,7 +454,7 @@ def main():
         fuentes = None
         ingreso_fuente_texto = None
         if not proyectado:
-            fuentes = construir_fuentes_mes(mes, vep_iva_f2051, detalle_manual, otros_gastos, retenciones_f2051)
+            fuentes = construir_fuentes_mes(mes, vep_iva_f2051, detalle_manual, retenciones_f2051)
             if ingreso is not None:
                 ingreso_fuente_texto = 'Igual que "Flujo de Dinero" (ingreso operativo + extraordinarios del mes, ver esa pestaña para el detalle)'
 

@@ -223,6 +223,36 @@ def api_desglose_proyectado_delete(id_):
     return "", 204
 
 
+# ---- API: carga manual de Contabilidad (hoy solo "Otros Gastos") --------
+
+CATEGORIAS_CONTABILIDAD_MANUAL = ["Otros Gastos"]
+
+
+@app.get("/api/contabilidad_manual")
+@login_required
+def api_contabilidad_manual_get():
+    items = db.cargar_contabilidad_manual_items(request.args.get("mes"), request.args.get("categoria"))
+    return [_item_a_dict(it) for it in items]
+
+
+@app.post("/api/contabilidad_manual")
+@login_required
+def api_contabilidad_manual_post():
+    data = request.get_json(force=True)
+    categoria = data["categoria"]
+    if categoria not in CATEGORIAS_CONTABILIDAD_MANUAL:
+        abort(400)
+    id_ = db.agregar_contabilidad_manual_item(data["mes"], categoria, data.get("descripcion", ""), float(data["monto"]))
+    return {"id": id_}, 201
+
+
+@app.delete("/api/contabilidad_manual/<int:id_>")
+@login_required
+def api_contabilidad_manual_delete(id_):
+    db.eliminar_contabilidad_manual_item(id_)
+    return "", 204
+
+
 @app.get("/api/ingreso_extra")
 @login_required
 def api_ingreso_extra_get():

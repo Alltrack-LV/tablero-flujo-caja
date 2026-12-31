@@ -330,8 +330,9 @@ def eliminar_impuesto_manual(id_: int):
 
 
 # ---- Contabilidad: ítems de carga manual directo en el tablero -------------
-# (categoria hoy es siempre "Gastos" -- EDITABLES_CONTABILIDAD en el dashboard
-# -- pero se deja genérico por si se habilita otra categoría más adelante).
+# (categoria hoy es siempre "Otros Gastos" -- CATEGORIAS_CONTABILIDAD_MANUAL
+# en app.py -- pero se deja genérico por si se habilita otra categoría más
+# adelante).
 
 def cargar_contabilidad_manual_items(mes: str = None, categoria: str = None) -> list:
     query = "SELECT id, mes, categoria, descripcion, monto, creado FROM contabilidad_manual_items"
